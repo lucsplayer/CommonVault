@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.commonvault.commonvault.dashboard.MembrosController"
+           stylesheets="css/dashboard.css"
+           styleClass="fundo-dashboard">
+
+    <VBox>
+        <HBox styleClass="cabecalho" alignment="CENTER">
+            <Button text="CommonVault"
+                    styleClass="botao-titulo"
+                    onAction="#irParaHome" />
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Label styleClass="nome-grupo-header" fx:id="lblNomeGrupo" />
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <StackPane styleClass="foto-perfil">
+                <ImageView fitWidth="64" fitHeight="64" fx:id="fotoPerfil"/>
+            </StackPane>
+        </HBox>
+
+        <HBox styleClass="corpo-grupo" spacing="28" VBox.vgrow="ALWAYS">
+
+            <VBox styleClass="menu" spacing="14">
+                <Button text="Membros"
+                        styleClass="botao-lateral-selecionado" />
+
+                <Button text="Relatórios"
+                        styleClass="botao-lateral"
+                        onAction="#irParaRelatorios"/>
+
+                <Button text="Despesas"
+                        styleClass="botao-lateral"
+                        onAction="#irParaDespesas"/>
+
+                <Button text="Saldo"
+                        styleClass="botao-lateral"
+                        onAction="#irParaSaldo"/>
+
+                <Button text="Configurações"
+                        styleClass="botao-lateral"
+                        onAction="#irParaConfig"/>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <Button text="Voltar"
+                        onAction="#irParaHome"
+                        maxWidth="Infinity"
+                        styleClass="botao-lateral" />
+            </VBox>
+
+            <StackPane HBox.hgrow="ALWAYS" styleClass="painel-conteudo">
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED">
+                    <content>
+                        <VBox fx:id="listaMembros" spacing="26"/>
+                    </content>
+                </ScrollPane>
+            </StackPane>
+
+        </HBox>
+    </VBox>
+
+    <StackPane fx:id="overlayEditarCargo"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopups">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="420"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="14">
+                <Label fx:id="lblMembroCargo" styleClass="label-popup"/>
+
+                <Label text="Novo cargo:" styleClass="label-popup"/>
+                <ComboBox fx:id="comboNovoCargo"
+                          styleClass="combo-popup"
+                          maxWidth="Infinity"/>
+
+                <HBox alignment="CENTER">
+                    <Button text="Salvar"
+                            styleClass="botao-submit-popup"
+                            onAction="#salvarCargo"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </StackPane>
+
+    <StackPane fx:id="overlayEditarPix"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopups">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="420"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="14">
+                <Label fx:id="lblMembroPix" styleClass="label-popup"/>
+
+                <Label text="Chave Pix:" styleClass="label-popup"/>
+                <TextField fx:id="txtNovoPix"
+                           promptText="Digite a chave Pix..."
+                           styleClass="input-popup"/>
+
+                <HBox alignment="CENTER">
+                    <Button text="Salvar"
+                            styleClass="botao-submit-popup"
+                            onAction="#salvarPix"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </StackPane>
+
+    <StackPane fx:id="overlayConfirmarExpulsao"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopups">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="420"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="18">
+                <Label fx:id="lblConfirmarExpulsao"
+                       styleClass="label-popup"
+                       wrapText="true"/>
+
+                <HBox alignment="CENTER" spacing="16">
+                    <Button text="Cancelar"
+                            styleClass="botao-voltar-select"
+                            onAction="#fecharPopups"/>
+
+                    <Button text="Expulsar"
+                            styleClass="botao-submit-popup"
+                            onAction="#confirmarExpulsao"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </StackPane>
+
+</StackPane>

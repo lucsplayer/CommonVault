@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.commonvault.commonvault.acesso.LoginController"
+           styleClass="fundo-acesso">
+
+    <Button text="Cadastrar-se"
+            styleClass="botao-cima"
+            StackPane.alignment="TOP_RIGHT"
+            onAction="#irParaCadastro"/>
+
+    <VBox alignment="CENTER" spacing="11" maxWidth="435">
+
+        <Label text="CommonVault" styleClass="titulo-logo"/>
+
+        <VBox styleClass="card-form" spacing="5">
+            <Label text="Login:" styleClass="label-form"/>
+            <TextField fx:id="campoLogin" promptText="Digite seu nickname..." styleClass="input-escuro"/>
+
+            <Label text="Senha:" styleClass="label-form">
+                <VBox.margin>
+                    <Insets top="18"/>
+                </VBox.margin>
+            </Label>
+
+            <StackPane>
+                <TextField fx:id="campoSenhaVisivel"
+                           promptText="Digite sua senha..."
+                           styleClass="input-senha"
+                           visible="false"
+                           managed="false"/>
+
+                <PasswordField fx:id="campoSenhaOculta"
+                               promptText="Digite sua senha..."
+                               styleClass="input-senha"/>
+
+                <Button fx:id="botaoVerSenha"
+                        text="Ver"
+                        styleClass="botao-senha"
+                        StackPane.alignment="CENTER_RIGHT"
+                        onAction="#alternarSenha">
+                    <StackPane.margin>
+                        <Insets right="12"/>
+                    </StackPane.margin>
+                </Button>
+            </StackPane>
+
+            <Label fx:id="labelMensagem"
+                   styleClass="texto-aviso"
+                   wrapText="true"
+                   visible="false"
+                   managed="false">
+                <VBox.margin>
+                    <Insets top="10"/>
+                </VBox.margin>
+            </Label>
+
+            <HBox alignment="CENTER">
+                <VBox.margin>
+                    <Insets top="22"/>
+                </VBox.margin>
+                <Button text="Entrar" styleClass="botao-submit" onAction="#fazerLogin"/>
+            </HBox>
+        </VBox>
+    </VBox>
+</StackPane>
