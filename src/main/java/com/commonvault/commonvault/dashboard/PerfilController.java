@@ -161,6 +161,7 @@ public class PerfilController {
         ocultarFeedbackTela();
         acaoPendente = TipoAcaoPerfil.SAIR_CONTA;
         abrirPopup("Certeza que deseja sair da sua conta?", false);
+        SessaoUsuario.encerrarSessao();
     }
 
     @FXML
