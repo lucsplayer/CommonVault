@@ -20,7 +20,7 @@ Em vez de deixar cada um anotar os gastos soltos e depois tentar descobrir quem 
 
 2. **Criar ou entrar em um grupo:** Na tela inicial (`Home`), quando ainda não há grupos, aparece o aviso de que não há grupos cadastrados. Clicando no botão `+`, você pode criar um novo grupo (com nome e descrição) ou digitar o código de um grupo já criado para entrar nele.]
 
-3. ![Tela Home](screenshots/TelaHomeSemGrupo.png)
+[Tela Home](screenshots/TelaHomeSemGrupo.png)
 ![Tela Criando Grupo](screenshots/ImagemCriandoGrupo.png)
 ![Tela Grupo Criado](screenshots/ImagemGrupoCriado.png)
 
