@@ -1,11 +1,5 @@
 package com.commonvault.commonvault.model;
 
-import com.commonvault.commonvault.persistencia.ConexaoBD;
-
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.Objects;
 
 public class Usuario {
@@ -14,6 +8,7 @@ public class Usuario {
     private String tag;
     private String nome;
     private String senha;
+    private String telefone;
     private double renda;
     private String pix;
     private String fotoCaminho;
@@ -21,6 +16,7 @@ public class Usuario {
     // construtor padrão necessário para mapeamento e persistência
     public Usuario() {
         this.renda = 0.0;
+        this.telefone = "";
     }
 
     // cria um usuário local com tag, nome e senha
@@ -28,6 +24,7 @@ public class Usuario {
         this.tag = formatarTag(tagDesejada);
         this.nome = nome;
         this.senha = senha;
+        this.telefone = "";
         this.renda = 0.0;
         this.pix = "";
     }
@@ -80,6 +77,14 @@ public class Usuario {
         this.senha = senha;
     }
 
+    public String getTelefone() {
+        return telefone;
+    }
+
+    public void setTelefone(String telefone) {
+        this.telefone = telefone;
+    }
+
     public double getRenda() {
         return renda;
     }
@@ -117,57 +122,6 @@ public class Usuario {
             return Objects.equals(this.id, outroUsuario.id);
         }
         return Objects.equals(this.tag, outroUsuario.tag);
-    }
-
-    // grava ou substitui o id do usuário com sessão ativa no banco
-    public void salvarSessaoAtiva(int usuarioId) throws SQLException {
-        String sql = "INSERT OR REPLACE INTO Sessao_Ativa (id, usuario_id) VALUES (1, ?);";
-
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
-
-            instrucao.setInt(1, usuarioId);
-            instrucao.executeUpdate();
-        }
-    }
-
-    // remove a sessão ativa armazenada no banco de dados
-    public void limparSessaoAtiva() throws SQLException {
-        String sql = "DELETE FROM Sessao_Ativa;";
-
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
-
-            instrucao.executeUpdate();
-        }
-    }
-
-    // recupera o último usuário com sessão ativa salva no banco
-    public Usuario recuperarUsuarioSessaoAtiva() throws SQLException {
-        String sql = "SELECT u.id, u.tag, u.nome, u.senha, u.renda, u.pix, u.foto_caminho "
-                + "FROM Sessao_Ativa s "
-                + "INNER JOIN Usuarios u ON s.usuario_id = u.id "
-                + "WHERE s.id = 1;";
-
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql);
-             ResultSet resultado = instrucao.executeQuery()) {
-
-            if (resultado.next()) {
-                Usuario usuario = new Usuario(
-                        resultado.getString("tag"),
-                        resultado.getString("nome"),
-                        resultado.getString("senha"),
-                        resultado.getDouble("renda"),
-                        resultado.getString("pix")
-                );
-                usuario.setId(resultado.getInt("id"));
-                usuario.setFotoCaminho(resultado.getString("foto_caminho"));
-                return usuario;
-            }
-        }
-
-        return null;
     }
 
     @Override

@@ -106,6 +106,7 @@ public class CadastroController {
 
         String tagFormatada = loginDigitado.startsWith("@") ? loginDigitado : "@" + loginDigitado;
         Usuario novoUsuario = new Usuario(tagFormatada, nome, senha, RENDA_INICIAL_PADRAO, "");
+        novoUsuario.setTelefone(telefone);
 
         try {
             String caminhoFotoSalva = FotoPerfilUtil.salvarFotoLocal(arquivoFoto);

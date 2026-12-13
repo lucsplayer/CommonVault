@@ -29,6 +29,7 @@ public class ConexaoBD {
                 + "tag TEXT NOT NULL UNIQUE, "
                 + "nome TEXT NOT NULL, "
                 + "senha TEXT NOT NULL, "
+                + "telefone TEXT, "
                 + "renda REAL NOT NULL DEFAULT 0.0, "
                 + "pix TEXT, "
                 + "foto_caminho TEXT"
@@ -97,13 +98,13 @@ public class ConexaoBD {
             instrucao.execute(sqlTransacoes);
             instrucao.execute(sqlRateios);
             instrucao.execute(sqlSessaoAtiva);
+            executarAlteracaoSegura(conexao, "ALTER TABLE Usuarios ADD COLUMN telefone TEXT;");
             executarAlteracaoSegura(conexao, "ALTER TABLE Transacoes ADD COLUMN comprovante_nome TEXT;");
             executarAlteracaoSegura(conexao, "ALTER TABLE Transacoes ADD COLUMN comprovante_caminho TEXT;");
             executarAlteracaoSegura(conexao, "ALTER TABLE Transacoes ADD COLUMN aprovado INTEGER NOT NULL DEFAULT 1;");
             executarAlteracaoSegura(conexao, "ALTER TABLE Grupos ADD COLUMN codigo TEXT;");
             executarAlteracaoSegura(conexao, "CREATE UNIQUE INDEX IF NOT EXISTS idx_grupos_codigo ON Grupos(codigo);");
             executarAlteracaoSegura(conexao, "ALTER TABLE Membros_Grupo ADD COLUMN cargo TEXT NOT NULL DEFAULT 'Membro';");
-
         }
 
         inserirCategoriasPadrao();

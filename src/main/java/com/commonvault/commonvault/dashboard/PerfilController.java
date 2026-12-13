@@ -36,7 +36,7 @@ public class PerfilController {
     private TextField txtNome;
 
     @FXML
-    private TextField txtRenda;
+    private TextField txtTelefone;
 
     @FXML
     private TextField txtNickname;
@@ -51,7 +51,7 @@ public class PerfilController {
     private Button btnAlterarFoto;
 
     @FXML
-    private TextField txtPix;
+    private TextField txtRenda;
 
     @FXML
     private Label lblMensagemPerfil;
@@ -98,10 +98,10 @@ public class PerfilController {
         }
 
         txtNome.setText(usuarioLogado.getNome() != null ? usuarioLogado.getNome() : "");
+        txtTelefone.setText(usuarioLogado.getTelefone() != null ? usuarioLogado.getTelefone() : "");
         txtNickname.setText(usuarioLogado.getTag() != null ? usuarioLogado.getTag() : "");
         txtSenha.setText(usuarioLogado.getSenha() != null ? usuarioLogado.getSenha() : "");
         txtRenda.setText(String.format(Locale.of("pt", "BR"), "%.2f", usuarioLogado.getRenda()));
-        txtPix.setText(usuarioLogado.getPix() != null ? usuarioLogado.getPix() : "");
     }
 
     // abre o explorador de arquivos para escolher uma nova foto e atualiza o preview
@@ -127,11 +127,16 @@ public class PerfilController {
         ocultarFeedbackTela();
 
         String nome = txtNome.getText().trim();
+        String telefone = txtTelefone.getText().trim();
         String nickname = txtNickname.getText().trim();
         String senha = txtSenha.getText();
 
         if (nome.isEmpty()) {
             mostrarFeedbackTela("O nome não pode ficar vazio.");
+            return;
+        }
+        if (telefone.isEmpty()) {
+            mostrarFeedbackTela("O telefone não pode ficar vazio.");
             return;
         }
         if (nickname.isEmpty()) {
@@ -161,7 +166,6 @@ public class PerfilController {
         ocultarFeedbackTela();
         acaoPendente = TipoAcaoPerfil.SAIR_CONTA;
         abrirPopup("Certeza que deseja sair da sua conta?", false);
-        SessaoUsuario.encerrarSessao();
     }
 
     @FXML
@@ -182,8 +186,7 @@ public class PerfilController {
         if (acaoPendente == TipoAcaoPerfil.SALVAR_PERFIL) {
             executarSalvarPerfil();
         } else if (acaoPendente == TipoAcaoPerfil.SAIR_CONTA) {
-            SessaoUsuario.setGrupoAtual(null);
-            SessaoUsuario.setUsuarioLogado(null);
+            SessaoUsuario.encerrarSessao();
             fecharPopup();
             irParaLogin();
         } else if (acaoPendente == TipoAcaoPerfil.EXCLUIR_CONTA) {
@@ -218,8 +221,8 @@ public class PerfilController {
 
         String tagAnterior = usuarioLogado.getTag();
         String nomeAnterior = usuarioLogado.getNome();
+        String telefoneAnterior = usuarioLogado.getTelefone();
         double rendaAnterior = usuarioLogado.getRenda();
-        String pixAnterior = usuarioLogado.getPix();
         String fotoAnterior = usuarioLogado.getFotoCaminho();
 
         try {
@@ -229,10 +232,10 @@ public class PerfilController {
             }
 
             usuarioLogado.setNome(txtNome.getText().trim());
+            usuarioLogado.setTelefone(txtTelefone.getText().trim());
             usuarioLogado.setTag(txtNickname.getText().trim());
             usuarioLogado.setSenha(txtSenha.getText());
             usuarioLogado.setRenda(rendaValidada);
-            usuarioLogado.setPix(txtPix.getText().trim());
             usuarioLogado.setFotoCaminho(novoCaminhoFoto);
 
             usuarioDAO.atualizarPerfil(usuarioLogado);
@@ -241,10 +244,10 @@ public class PerfilController {
             fecharPopup();
             irParaHome();
         } catch (IOException excecao) {
-            restaurarDadosUsuario(tagAnterior, nomeAnterior, senhaAnterior, rendaAnterior, pixAnterior, fotoAnterior);
+            restaurarDadosUsuario(tagAnterior, nomeAnterior, senhaAnterior, telefoneAnterior, rendaAnterior, fotoAnterior);
             mostrarErroPopup("Não foi possível salvar a nova foto de perfil.");
         } catch (SQLException excecao) {
-            restaurarDadosUsuario(tagAnterior, nomeAnterior, senhaAnterior, rendaAnterior, pixAnterior, fotoAnterior);
+            restaurarDadosUsuario(tagAnterior, nomeAnterior, senhaAnterior, telefoneAnterior, rendaAnterior, fotoAnterior);
             if (excecao.getMessage() != null && excecao.getMessage().contains("UNIQUE")) {
                 mostrarErroPopup("Este nickname já está em uso por outra conta.");
             } else {
@@ -257,8 +260,7 @@ public class PerfilController {
     private void executarExcluirConta() {
         try {
             usuarioDAO.excluirConta(usuarioLogado.getId());
-            SessaoUsuario.setGrupoAtual(null);
-            SessaoUsuario.setUsuarioLogado(null);
+            SessaoUsuario.encerrarSessao();
             fecharPopup();
             irParaLogin();
         } catch (SQLException excecao) {
@@ -272,15 +274,15 @@ public class PerfilController {
             String tag,
             String nome,
             String senha,
+            String telefone,
             double renda,
-            String pix,
             String fotoCaminho
     ) {
         usuarioLogado.setTag(tag);
         usuarioLogado.setNome(nome);
         usuarioLogado.setSenha(senha);
+        usuarioLogado.setTelefone(telefone);
         usuarioLogado.setRenda(renda);
-        usuarioLogado.setPix(pix);
         usuarioLogado.setFotoCaminho(fotoCaminho);
     }
 

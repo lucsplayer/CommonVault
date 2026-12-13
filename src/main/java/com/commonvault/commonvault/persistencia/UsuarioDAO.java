@@ -14,7 +14,7 @@ public class UsuarioDAO {
 
     // recebe um objeto Usuario, salva no banco e guarda nele o id gerado
     public void salvar(Usuario usuario) throws SQLException {
-        String sql = "INSERT INTO Usuarios (tag, nome, senha, renda, pix, foto_caminho) VALUES (?, ?, ?, ?, ?, ?);";
+        String sql = "INSERT INTO Usuarios (tag, nome, senha, telefone, renda, pix, foto_caminho) VALUES (?, ?, ?, ?, ?, ?, ?);";
 
         try (Connection conexao = ConexaoBD.obterConexao();
              PreparedStatement instrucao = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -22,9 +22,10 @@ public class UsuarioDAO {
             instrucao.setString(1, usuario.getTag());
             instrucao.setString(2, usuario.getNome());
             instrucao.setString(3, usuario.getSenha());
-            instrucao.setDouble(4, usuario.getRenda());
-            instrucao.setString(5, usuario.getPix());
-            instrucao.setString(6, usuario.getFotoCaminho());
+            instrucao.setString(4, usuario.getTelefone());
+            instrucao.setDouble(5, usuario.getRenda());
+            instrucao.setString(6, usuario.getPix());
+            instrucao.setString(7, usuario.getFotoCaminho());
             instrucao.executeUpdate();
 
             try (ResultSet chavesGeradas = instrucao.getGeneratedKeys()) {
@@ -38,7 +39,7 @@ public class UsuarioDAO {
     // envia tagInformada e senha no banco e retorna o Usuario correspondente (ou null se não bater)
     public Usuario autenticar(String tagInformada, String senha) throws SQLException {
         String tagFormatada = tagInformada.startsWith("@") ? tagInformada.trim() : "@" + tagInformada.trim();
-        String sql = "SELECT id, tag, nome, senha, renda, pix, foto_caminho FROM Usuarios WHERE tag = ? AND senha = ?;";
+        String sql = "SELECT id, tag, nome, senha, telefone, renda, pix, foto_caminho FROM Usuarios WHERE tag = ? AND senha = ?;";
 
         try (Connection conexao = ConexaoBD.obterConexao();
              PreparedStatement instrucao = conexao.prepareStatement(sql)) {
@@ -58,7 +59,7 @@ public class UsuarioDAO {
     // procura um Usuario pela tagInformada (com ou sem '@') e devolve null se não achar
     public Usuario buscarPorTag(String tagInformada) throws SQLException {
         String tagFormatada = tagInformada.startsWith("@") ? tagInformada.trim() : "@" + tagInformada.trim();
-        String sql = "SELECT id, tag, nome, senha, renda, pix, foto_caminho FROM Usuarios WHERE tag = ?;";
+        String sql = "SELECT id, tag, nome, senha, telefone, renda, pix, foto_caminho FROM Usuarios WHERE tag = ?;";
 
         try (Connection conexao = ConexaoBD.obterConexao();
              PreparedStatement instrucao = conexao.prepareStatement(sql)) {
@@ -76,7 +77,7 @@ public class UsuarioDAO {
 
     // retorna todos os Usuario cadastrados em ordem alfabética
     public List<Usuario> listarTodos() throws SQLException {
-        String sql = "SELECT id, tag, nome, senha, renda, pix, foto_caminho FROM Usuarios ORDER BY nome;";
+        String sql = "SELECT id, tag, nome, senha, telefone, renda, pix, foto_caminho FROM Usuarios ORDER BY nome;";
         List<Usuario> usuarios = new ArrayList<>();
 
         try (Connection conexao = ConexaoBD.obterConexao();
@@ -100,6 +101,7 @@ public class UsuarioDAO {
                 resultado.getString("pix")
         );
         usuario.setId(resultado.getInt("id"));
+        usuario.setTelefone(resultado.getString("telefone"));
         usuario.setFotoCaminho(resultado.getString("foto_caminho"));
         return usuario;
     }
@@ -120,7 +122,7 @@ public class UsuarioDAO {
     // atualiza no banco os dados do objeto Usuario recebido
     public void atualizarPerfil(Usuario usuario) throws SQLException {
         String sql = "UPDATE Usuarios "
-                + "SET tag = ?, nome = ?, senha = ?, renda = ?, pix = ?, foto_caminho = ? "
+                + "SET tag = ?, nome = ?, senha = ?, telefone = ?, renda = ?, pix = ?, foto_caminho = ? "
                 + "WHERE id = ?;";
 
         try (Connection conexao = ConexaoBD.obterConexao();
@@ -129,10 +131,11 @@ public class UsuarioDAO {
             instrucao.setString(1, usuario.getTag());
             instrucao.setString(2, usuario.getNome());
             instrucao.setString(3, usuario.getSenha());
-            instrucao.setDouble(4, usuario.getRenda());
-            instrucao.setString(5, usuario.getPix());
-            instrucao.setString(6, usuario.getFotoCaminho());
-            instrucao.setInt(7, usuario.getId());
+            instrucao.setString(4, usuario.getTelefone());
+            instrucao.setDouble(5, usuario.getRenda());
+            instrucao.setString(6, usuario.getPix());
+            instrucao.setString(7, usuario.getFotoCaminho());
+            instrucao.setInt(8, usuario.getId());
             instrucao.executeUpdate();
         }
     }
@@ -145,7 +148,6 @@ public class UsuarioDAO {
         String sqlExcluirUsuario = "DELETE FROM Usuarios WHERE id = ?;";
 
         try (Connection conexao = ConexaoBD.obterConexao()) {
-            // desativa autoCommit pra garantir que ou apaga tudo junto ou desfaz se der erro no meio
             conexao.setAutoCommit(false);
             try {
                 try (PreparedStatement stmt = conexao.prepareStatement(sqlExcluirRateios)) {
@@ -199,7 +201,7 @@ public class UsuarioDAO {
 
     // verifica se ficou alguma sessão salva na Sessao_Ativa e devolve o Usuario (ou null se não tiver)
     public Usuario recuperarUsuarioSessaoAtiva() throws SQLException {
-        String sql = "SELECT u.id, u.tag, u.nome, u.senha, u.renda, u.pix, u.foto_caminho "
+        String sql = "SELECT u.id, u.tag, u.nome, u.senha, u.telefone, u.renda, u.pix, u.foto_caminho "
                 + "FROM Sessao_Ativa s "
                 + "INNER JOIN Usuarios u ON s.usuario_id = u.id "
                 + "WHERE s.id = 1;";
@@ -209,16 +211,7 @@ public class UsuarioDAO {
              ResultSet resultado = instrucao.executeQuery()) {
 
             if (resultado.next()) {
-                Usuario usuario = new Usuario(
-                        resultado.getString("tag"),
-                        resultado.getString("nome"),
-                        resultado.getString("senha"),
-                        resultado.getDouble("renda"),
-                        resultado.getString("pix")
-                );
-                usuario.setId(resultado.getInt("id"));
-                usuario.setFotoCaminho(resultado.getString("foto_caminho"));
-                return usuario;
+                return mapearUsuario(resultado);
             }
         }
 

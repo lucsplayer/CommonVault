@@ -44,7 +44,7 @@
                         <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
                     </columnConstraints>
 
-                    <!-- Linha 1: Nome e Renda -->
+                    <!-- Linha 1: Nome e Telefone -->
                     <VBox spacing="8" GridPane.columnIndex="0" GridPane.rowIndex="0">
                         <Label text="Nome:" styleClass="label-config"/>
                         <TextField fx:id="txtNome"
@@ -53,9 +53,9 @@
                     </VBox>
 
                     <VBox spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                        <Label text="Renda (R$):" styleClass="label-config"/>
-                        <TextField fx:id="txtRenda"
-                                   promptText="0,00"
+                        <Label text="Telefone:" styleClass="label-config"/>
+                        <TextField fx:id="txtTelefone"
+                                   promptText="(00) 00000-0000"
                                    styleClass="campo-config"/>
                     </VBox>
 
@@ -74,7 +74,7 @@
                                        styleClass="campo-config"/>
                     </VBox>
 
-                    <!-- Linha 3: Foto e Pix -->
+                    <!-- Linha 3: Foto e Renda -->
                     <HBox spacing="16" alignment="BOTTOM_LEFT" GridPane.columnIndex="0" GridPane.rowIndex="2">
                         <StackPane styleClass="preview-foto-perfil">
                             <ImageView fx:id="previewFoto" fitWidth="84" fitHeight="84"/>
@@ -91,9 +91,9 @@
                     </HBox>
 
                     <VBox spacing="8" alignment="BOTTOM_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                        <Label text="Pix:" styleClass="label-config"/>
-                        <TextField fx:id="txtPix"
-                                   promptText="Não Informado"
+                        <Label text="Renda (R$):" styleClass="label-config"/>
+                        <TextField fx:id="txtRenda"
+                                   promptText="0,00"
                                    styleClass="campo-config"/>
                     </VBox>
                 </GridPane>
