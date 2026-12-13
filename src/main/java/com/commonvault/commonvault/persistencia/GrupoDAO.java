@@ -218,7 +218,7 @@ public class GrupoDAO {
     // carrega os membros vinculados ao grupo ordenados por cargo
     public void carregarMembros(Grupo grupo) throws SQLException {
         garantirColunaCargo();
-        String sql = "SELECT u.id, u.tag, u.nome, u.senha, u.renda, u.pix, u.foto_caminho "
+        String sql = "SELECT u.id, u.tag, u.nome, u.senha, u.telefone, u.renda, u.pix, u.foto_caminho "
                 + "FROM Usuarios u "
                 + "INNER JOIN Membros_Grupo mg ON u.id = mg.usuario_id "
                 + "WHERE mg.grupo_id = ? "
@@ -242,6 +242,7 @@ public class GrupoDAO {
                             resultado.getString("pix")
                     );
                     membro.setId(resultado.getInt("id"));
+                    membro.setTelefone(resultado.getString("telefone"));
                     membro.setFotoCaminho(resultado.getString("foto_caminho"));
                     grupo.adicionarMembro(membro);
                 }

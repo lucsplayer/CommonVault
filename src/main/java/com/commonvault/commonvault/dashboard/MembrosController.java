@@ -36,7 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// controla a listagem, hierarquia de cargos e chaves Pix dos membros do grupo
+// controla a listagem, hierarquia de cargos, contato e chaves Pix dos membros do grupo
 public class MembrosController {
 
     private static final String CARGO_CRIADOR = "Criador";
@@ -232,13 +232,13 @@ public class MembrosController {
         return 3;
     }
 
-    // monta a linha visual de um membro com foto, nome, cargo, chave Pix e botão de expulsar
+    // monta a linha visual de um membro com foto, nome, cargo, contato, chave Pix e botão de expulsar
     private void adicionarLinhaMembro(Usuario usuario, boolean usuarioPodeGerenciarCargos) {
         boolean isProprioUsuario = isUsuarioLogado(usuario);
         String cargoAtual = obterCargoMembro(usuario);
         boolean isCriador = CARGO_CRIADOR.equalsIgnoreCase(cargoAtual);
 
-        HBox linha = new HBox(28);
+        HBox linha = new HBox(22);
         linha.getStyleClass().add("linha-membro");
         linha.setAlignment(Pos.CENTER_LEFT);
         linha.setMaxWidth(Double.MAX_VALUE);
@@ -253,7 +253,7 @@ public class MembrosController {
         containerFoto.getChildren().add(imgMembro);
 
         // coluna de nome e tag
-        VBox colNome = criarColunaDados(230);
+        VBox colNome = criarColunaDados(190);
         Label lblTituloNome = new Label("Nome:");
         lblTituloNome.getStyleClass().add("label-lista-titulo");
 
@@ -270,7 +270,7 @@ public class MembrosController {
         }
 
         // coluna de cargo
-        VBox colCargo = criarColunaDados(160);
+        VBox colCargo = criarColunaDados(145);
         Label lblTituloCargo = new Label("Cargo:");
         lblTituloCargo.getStyleClass().add("label-lista-titulo");
 
@@ -287,8 +287,29 @@ public class MembrosController {
         }
         colCargo.getChildren().addAll(topoCargo, lblValorCargo);
 
+        // coluna de contato (telefone)
+        VBox colContato = criarColunaDados(175);
+        Label lblTituloContato = new Label("Contato:");
+        lblTituloContato.getStyleClass().add("label-lista-titulo");
+
+        boolean temTelefone = usuario.getTelefone() != null && !usuario.getTelefone().isBlank();
+        String textoTelefone = temTelefone ? usuario.getTelefone() : "Não informado";
+        Label lblValorContato = new Label(textoTelefone);
+        lblValorContato.getStyleClass().add("label-lista-valor");
+        lblValorContato.setWrapText(true);
+
+        HBox topoContato = new HBox(8, lblTituloContato);
+        topoContato.setAlignment(Pos.CENTER_LEFT);
+
+        if (temTelefone && !isProprioUsuario) {
+            Button btnCopiarContato = criarBotaoCopiar(usuario.getTelefone());
+            topoContato.getChildren().add(btnCopiarContato);
+        }
+
+        colContato.getChildren().addAll(topoContato, lblValorContato);
+
         // coluna de chave Pix
-        VBox colPix = criarColunaDados(210);
+        VBox colPix = criarColunaDados(190);
         Label lblTituloPix = new Label("Pix:");
         lblTituloPix.getStyleClass().add("label-lista-titulo");
 
@@ -306,7 +327,7 @@ public class MembrosController {
             btnEditarPix.setOnAction(evento -> abrirPopupPix(usuario, lblValorPix));
             topoPix.getChildren().add(btnEditarPix);
         } else if (temPix) {
-            Button btnCopiarPix = criarBotaoCopiarPix(usuario.getPix());
+            Button btnCopiarPix = criarBotaoCopiar(usuario.getPix());
             topoPix.getChildren().add(btnCopiarPix);
         }
 
@@ -327,17 +348,17 @@ public class MembrosController {
             btnExcluir.setOnAction(e -> abrirPopupExpulsao(usuario, linha));
         }
 
-        linha.getChildren().addAll(containerFoto, colNome, colCargo, colPix, btnExcluir);
+        linha.getChildren().addAll(containerFoto, colNome, colCargo, colContato, colPix, btnExcluir);
         listaMembros.getChildren().add(linha);
     }
 
-    private Button criarBotaoCopiarPix(String chavePix) {
+    private Button criarBotaoCopiar(String textoParaCopiar) {
         Button btnCopiar = new Button("[copiar]");
         btnCopiar.getStyleClass().add("botao-editar-membro");
 
         btnCopiar.setOnAction(evento -> {
             ClipboardContent conteudo = new ClipboardContent();
-            conteudo.putString(chavePix);
+            conteudo.putString(textoParaCopiar);
             Clipboard.getSystemClipboard().setContent(conteudo);
 
             btnCopiar.setText("[copiado!]");
