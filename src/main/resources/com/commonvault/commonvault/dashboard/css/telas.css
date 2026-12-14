@@ -1,0 +1,303 @@
+/* ------------------ */
+/* home (estado vazio e cards de grupos) */
+
+.sem-grupos-imagem {
+    -fx-opacity: 0.7;
+}
+
+.sem-grupos-texto {
+    -fx-text-fill: #a2a5aa;
+    -fx-font-size: 18px;
+}
+
+.card-grupo {
+    -fx-background-color: #878f96;
+    -fx-background-radius: 16;
+    -fx-padding: 20 18 20 18;
+    -fx-pref-height: 235;
+    -fx-min-height: 235;
+    -fx-max-height: 235;
+}
+
+.card-titulo {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+.card-descricao {
+    -fx-text-fill: #111111;
+    -fx-font-size: 13px;
+    -fx-alignment: top-center;
+    -fx-text-alignment: center;
+    -fx-max-height: 76;
+}
+
+.botao-entrar-grupo {
+    -fx-background-radius: 10;
+    -fx-font-size: 15px;
+    -fx-padding: 8 28;
+}
+
+/* ------------------ */
+/* aba de membros */
+
+.linha-membro {
+    -fx-padding: 4 8 4 0;
+}
+
+.foto-membro {
+    -fx-background-color: #d1d5db;
+    -fx-min-width: 68;
+    -fx-pref-width: 68;
+    -fx-max-width: 68;
+    -fx-min-height: 68;
+    -fx-pref-height: 68;
+    -fx-max-height: 68;
+    -fx-background-radius: 50%;
+}
+
+.label-lista-titulo {
+    -fx-text-fill: #d1d5db;
+    -fx-font-size: 18px;
+}
+
+.label-lista-valor {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 19px;
+}
+
+.label-nickname-membro {
+    -fx-text-fill: #a2a5aa;
+    -fx-font-size: 14px;
+}
+
+.botao-editar-membro,
+.botao-excluir-membro {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+}
+
+.botao-editar-membro {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 16px;
+    -fx-padding: 0 4;
+}
+
+.botao-editar-membro:hover {
+    -fx-opacity: 0.7;
+}
+
+.botao-excluir-membro {
+    -fx-text-fill: #d1d5db;
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-padding: 0;
+    -fx-alignment: CENTER;
+}
+
+.botao-excluir-membro:hover {
+    -fx-text-fill: #ef4444;
+}
+
+/* ------------------ */
+/* aba de configurações */
+
+.label-config {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 20px;
+}
+
+.campo-config {
+    -fx-background-color: #d1d5db;
+    -fx-text-fill: #111111;
+    -fx-font-size: 18px;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-padding: 14 20;
+}
+
+.campo-config:focused {
+    -fx-border-color: #878f96;
+}
+
+.botao-config,
+.botao-sair-grupo {
+    -fx-text-fill: #ffffff;
+    -fx-background-radius: 12;
+}
+
+.botao-config {
+    -fx-font-size: 18px;
+    -fx-min-width: 150;
+    -fx-pref-width: 150;
+    -fx-padding: 14 24;
+}
+
+.botao-config:hover {
+    -fx-text-fill: #d1d5db;
+}
+
+.botao-sair-grupo {
+    -fx-font-size: 20px;
+    -fx-padding: 16 42;
+}
+
+.botao-sair-grupo:hover {
+    -fx-text-fill: #ef4444;
+}
+
+.msg-feedback-config {
+    -fx-text-fill: #d1d5db;
+    -fx-font-size: 15px;
+    -fx-padding: 2 0 0 4;
+}
+
+/* ------------------ */
+/* abas de despesas e saldo */
+
+.resumo-despesa-header {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 21px;
+}
+
+.botao-adicionar-despesa {
+    -fx-font-size: 19px;
+    -fx-padding: 12 22;
+}
+
+.divisor-despesas {
+    -fx-background-color: #ffffff;
+    -fx-min-height: 2;
+    -fx-pref-height: 2;
+    -fx-max-height: 2;
+}
+
+.botao-toggle-despesa,
+.botao-copiar-pix {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.titulo-despesa-link,
+.botao-copiar-pix {
+    -fx-text-fill: #ffffff;
+    -fx-underline: true;
+}
+
+.titulo-despesa-link {
+    -fx-font-size: 21px;
+}
+
+.botao-toggle-despesa:hover .titulo-despesa-link,
+.botao-copiar-pix:hover {
+    -fx-text-fill: #d1d5db;
+}
+
+.triangulo-despesa {
+    -fx-text-fill: #d1d5db;
+    -fx-font-size: 14px;
+}
+
+.texto-despesa-item {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 19px;
+}
+
+.botao-acao-despesa {
+    -fx-font-size: 18px;
+    -fx-padding: 10 20;
+}
+
+.botao-copiar-pix {
+    -fx-font-size: 15px;
+}
+
+.msg-pix-copiado {
+    -fx-text-fill: #d1d5db;
+    -fx-font-size: 13px;
+}
+
+/* ------------------ */
+/* aba de relatórios */
+
+.combo-tempo {
+    -fx-border-color: #d1d5db;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-padding: 6px 10px;
+    -fx-font-size: 17px;
+}
+
+.combo-tempo .arrow {
+    -fx-background-color: #ffffff;
+}
+
+.combo-tempo .combo-box-popup .list-view {
+    -fx-background-color: #222222;
+    -fx-border-color: #d1d5db;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+}
+
+.combo-tempo .combo-box-popup .list-cell {
+    -fx-background-color: #222222;
+    -fx-text-fill: #ffffff;
+    -fx-padding: 10px 14px;
+}
+
+.combo-tempo .combo-box-popup .list-cell:hover,
+.combo-tempo .combo-box-popup .list-cell:selected {
+    -fx-background-color: #383838;
+}
+
+/* ------------------ */
+/* tela de perfil */
+
+.foto-perfil-clicavel {
+    -fx-cursor: hand;
+}
+
+.foto-perfil-clicavel:hover {
+    -fx-opacity: 0.85;
+}
+
+.preview-foto-perfil {
+    -fx-background-color: #d1d5db;
+    -fx-background-radius: 14;
+    -fx-min-width: 84;
+    -fx-pref-width: 84;
+    -fx-max-width: 84;
+    -fx-min-height: 84;
+    -fx-pref-height: 84;
+    -fx-max-height: 84;
+}
+
+.botao-alterar-foto-perfil {
+    -fx-background-color: #d1d5db;
+    -fx-text-fill: #111111;
+    -fx-font-size: 18px;
+    -fx-background-radius: 12;
+    -fx-padding: 14 20;
+    -fx-alignment: CENTER_LEFT;
+    -fx-cursor: hand;
+}
+
+.botao-alterar-foto-perfil:hover {
+    -fx-background-color: #bfc5cc;
+}
+
+.botao-acao-perfil {
+    -fx-font-size: 20px;
+    -fx-min-width: 220;
+    -fx-pref-width: 235;
+    -fx-padding: 16 32;
+}

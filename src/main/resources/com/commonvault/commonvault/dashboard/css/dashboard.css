@@ -1,0 +1,208 @@
+@import "popups.css";
+@import "telas.css";
+
+/* ------------------ */
+/* fundo e containers base */
+
+.fundo-dashboard {
+    -fx-background-color: #1e1e1e;
+}
+
+.area-principal {
+    -fx-padding: 32 40;
+}
+
+.corpo-grupo {
+    -fx-padding: 28 40 32 40;
+}
+
+.painel-conteudo {
+    -fx-background-color: #333333;
+    -fx-background-radius: 24;
+    -fx-padding: 28 36;
+}
+
+/* ------------------ */
+/* cabeçalho */
+
+.cabecalho {
+    -fx-padding: 15 40 0 40;
+    -fx-alignment: center-left;
+}
+
+.titulo-header {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+}
+
+.botao-titulo {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.botao-titulo:hover {
+    -fx-text-fill: #d1d5db;
+}
+
+.nome-grupo-header {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+}
+
+.foto-perfil {
+    -fx-background-color: #d1d5db;
+    -fx-background-radius: 35;
+    -fx-border-radius: 35;
+    -fx-min-width: 64;
+    -fx-pref-width: 64;
+    -fx-max-width: 64;
+    -fx-min-height: 64;
+    -fx-pref-height: 64;
+    -fx-max-height: 64;
+}
+
+/* ------------------ */
+/* menu lateral */
+
+.menu {
+    -fx-padding: 0;
+    -fx-alignment: top-left;
+}
+
+.botao-lateral,
+.botao-lateral-selecionado {
+    -fx-background-radius: 12;
+    -fx-min-width: 210;
+    -fx-pref-width: 210;
+    -fx-max-width: 210;
+    -fx-padding: 14 20;
+    -fx-font-size: 18px;
+    -fx-cursor: hand;
+}
+
+.botao-lateral-selecionado {
+    -fx-background-color: #474747;
+    -fx-text-fill: #bbbbba;
+}
+
+/* ------------------ */
+/* botões, scroll e combos */
+
+.botao-lateral,
+.botao-entrar-grupo,
+.botao-submit-popup,
+.botao-adicionar-despesa,
+.botao-acao-despesa {
+    -fx-background-color: #d1d5db;
+    -fx-text-fill: #000000;
+    -fx-background-radius: 12;
+    -fx-cursor: hand;
+}
+
+.botao-lateral:hover,
+.botao-lateral-selecionado:hover,
+.botao-entrar-grupo:hover,
+.botao-submit-popup:hover,
+.botao-adicionar-despesa:hover,
+.botao-acao-despesa:hover {
+    -fx-background-color: #222222;
+    -fx-text-fill: #d1d5db;
+}
+
+.botao-config,
+.botao-sair-grupo,
+.botao-voltar-select,
+.seletor-arquivo-popup,
+.botao-visualizar-comprovante,
+.botao-fechar-preview {
+    -fx-background-color: #222222;
+    -fx-cursor: hand;
+}
+
+.botao-config:hover,
+.botao-sair-grupo:hover,
+.botao-voltar-select:hover,
+.botao-visualizar-comprovante:hover,
+.botao-fechar-preview:hover {
+    -fx-background-color: #141414;
+}
+
+.scroll-pane,
+.scroll-pane > .viewport,
+.scroll-popup,
+.scroll-popup > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.combo-popup,
+.combo-tempo {
+    -fx-background-color: #222222;
+    -fx-cursor: hand;
+}
+
+.combo-popup .list-cell,
+.combo-tempo .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #ffffff;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #222222;
+    -fx-border-color: #d1d5db;
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-background-color: #222222;
+    -fx-text-fill: #ffffff;
+}
+
+/* ------------------ */
+/* barra de scroll */
+
+.scroll-pane .scroll-bar:vertical,
+.scroll-pane .scroll-bar:vertical .track,
+.scroll-pane .scroll-bar:vertical .track-background,
+.scroll-pane .corner {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-pane .scroll-bar:vertical {
+    -fx-pref-width: 8px;
+    -fx-padding: 0 2 0 0;
+}
+
+.scroll-pane .scroll-bar:vertical .increment-button,
+.scroll-pane .scroll-bar:vertical .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-pref-height: 0;
+    -fx-min-height: 0;
+    -fx-max-height: 0;
+}
+
+.scroll-pane .scroll-bar:vertical .increment-arrow,
+.scroll-pane .scroll-bar:vertical .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+.scroll-pane .scroll-bar:vertical .thumb {
+    -fx-background-color: #d1d5db;
+    -fx-background-radius: 999px;
+    -fx-background-insets: 0;
+}
+
+.scroll-pane .scroll-bar:vertical .thumb:hover,
+.scroll-pane .scroll-bar:vertical .thumb:pressed {
+    -fx-background-color: #ffffff;
+}

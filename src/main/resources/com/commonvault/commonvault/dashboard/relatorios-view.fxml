@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.commonvault.commonvault.dashboard.RelatoriosController"
+           stylesheets="@css/dashboard.css"
+           styleClass="fundo-dashboard">
+
+    <VBox>
+        <!-- CABEÇALHO -->
+        <HBox styleClass="cabecalho" alignment="CENTER">
+            <Button text="CommonVault"
+                    styleClass="botao-titulo"
+                    onAction="#irParaHome" />
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Label styleClass="nome-grupo-header" fx:id="lblNomeGrupo" />
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <StackPane styleClass="foto-perfil">
+                <ImageView fitWidth="64" fitHeight="64" fx:id="fotoPerfil"/>
+            </StackPane>
+        </HBox>
+
+        <!-- CORPO DA TELA -->
+        <HBox styleClass="corpo-grupo" spacing="28" VBox.vgrow="ALWAYS">
+
+            <!-- MENU LATERAL -->
+            <VBox styleClass="menu" spacing="14">
+                <Button text="Membros"
+                        styleClass="botao-lateral"
+                        onAction="#abrirMembros"/>
+
+                <Button text="Relatórios"
+                        styleClass="botao-lateral-selecionado" />
+
+                <Button text="Despesas"
+                        styleClass="botao-lateral"
+                        onAction="#abrirDespesas"/>
+
+                <Button text="Saldo"
+                        styleClass="botao-lateral"
+                        onAction="#abrirSaldo"/>
+
+                <Button text="Configurações"
+                        styleClass="botao-lateral"
+                        onAction="#abrirConfiguracoes"/>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <Button text="Voltar"
+                        onAction="#irParaHome"
+                        maxWidth="Infinity"
+                        styleClass="botao-lateral" />
+            </VBox>
+
+            <!-- PAINEL DE RELATÓRIOS -->
+            <VBox HBox.hgrow="ALWAYS" styleClass="painel-conteudo" spacing="20">
+
+                <HBox alignment="CENTER_LEFT">
+                    <Button fx:id="btnEscolher"
+                            text="Escolher"
+                            styleClass="botao-adicionar-despesa"
+                            onAction="#abrirPopupTempo"/>
+                </HBox>
+
+                <Region styleClass="divisor-despesas" maxWidth="Infinity"/>
+
+                <StackPane VBox.vgrow="ALWAYS">
+                    <!-- ESTADO INICIAL VAZIO -->
+                    <VBox fx:id="boxVazio" alignment="CENTER">
+                        <Label text="Escolha o tempo&#10;do relatório ;)"
+                               textAlignment="CENTER"
+                               styleClass="resumo-despesa-header"/>
+                    </VBox>
+
+                    <!-- ESTADO APÓS ESCOLHER O TEMPO -->
+                    <VBox fx:id="boxEmConstrucao"
+                          alignment="CENTER"
+                          spacing="8"
+                          visible="false"
+                          managed="false">
+                        <Label fx:id="lblTempoEscolhido"
+                               text="Relatório Mensal"
+                               styleClass="label-lista-titulo"/>
+                        <Label text="Em construção..."
+                               styleClass="nome-grupo-header"/>
+                    </VBox>
+                </StackPane>
+
+            </VBox>
+
+        </HBox>
+    </VBox>
+
+    <!-- POP-UP PEQUENO PARA ESCOLHER O TEMPO -->
+    <StackPane fx:id="overlayPopup"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopupTempo">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="420"
+              maxHeight="-Infinity">
+
+            <VBox styleClass="form-popup" spacing="14">
+                <Label text="Tempo do Relatório:"
+                       styleClass="label-popup"/>
+
+                <ComboBox fx:id="comboTempo"
+                          promptText="Escolha aqui"
+                          maxWidth="Infinity"
+                          onAction="#selecionarTempo"
+                          styleClass="combo-popup"/>
+            </VBox>
+        </VBox>
+    </StackPane>
+
+</StackPane>

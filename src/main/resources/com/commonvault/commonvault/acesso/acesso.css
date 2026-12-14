@@ -1,0 +1,123 @@
+/* ------------------ */
+/* fundo da tela */
+
+.fundo-acesso {
+    -fx-background-color: #1e1e1e;
+    -fx-padding: 23 16 24 16;
+}
+
+/* ------------------ */
+/* título */
+
+.titulo-logo {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 58px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 20 6 20;
+}
+
+/* ------------------ */
+/* form login e cadastro */
+
+.card-form {
+    -fx-background-color: #878f96;
+    -fx-background-radius: 15;
+    -fx-padding: 32;
+}
+
+.input-escuro {
+    -fx-background-color: #222222;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-background-radius: 8;
+    -fx-text-fill: #ffffff;
+    -fx-prompt-text-fill: #888888;
+    -fx-font-size: 19px;
+    -fx-padding: 15 20 15 15;
+}
+
+.input-senha {
+    -fx-background-color: #222222;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-background-radius: 8;
+    -fx-text-fill: #ffffff;
+    -fx-prompt-text-fill: #888888;
+    -fx-font-size: 19px;
+    -fx-padding: 15 80 15 15;
+}
+
+.label-form {
+    -fx-text-fill: #000000;
+    -fx-font-size: 23px;
+}
+
+/* ------------------ */
+/* botão */
+
+.botao-cima {
+    -fx-background-color: #d1d5db;
+    -fx-text-fill: #000000;
+    -fx-background-radius: 12;
+    -fx-padding: 12 24 12 24;
+    -fx-font-size: 18px;
+    -fx-cursor: hand;
+}
+
+.botao-cima:hover {
+    -fx-background-color: #222222;
+    -fx-text-fill: #d1d5db;
+}
+
+.botao-submit {
+    -fx-background-color: #d1d5db;
+    -fx-text-fill: #000000;
+    -fx-background-radius: 12;
+    -fx-padding: 18 44 18 44;
+    -fx-font-size: 23px;
+    -fx-cursor: hand;
+}
+
+.botao-submit:hover {
+    -fx-background-color: #222222;
+    -fx-text-fill: #d1d5db;
+}
+
+.botao-senha {
+    -fx-background-color: transparent;
+    -fx-text-fill: #d1d5db;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.botao-senha:hover {
+    -fx-text-fill: #222222;
+    -fx-background-color: #d1d5db;
+    -fx-background-radius: 6;
+}
+
+/* ------------------ */
+/* foto de perfil */
+
+.label-foto {
+    -fx-text-fill: #000000;
+    -fx-font-size: 18px;
+    -fx-underline: true;
+    -fx-cursor: hand;
+}
+
+.label-foto:hover {
+    -fx-text-fill: #d1d5db;
+}
+
+.preview-foto {
+    -fx-background-color: #d1d5db;
+    -fx-background-radius: 12;
+}
+
+.texto-aviso {
+    -fx-text-fill: #222222;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}

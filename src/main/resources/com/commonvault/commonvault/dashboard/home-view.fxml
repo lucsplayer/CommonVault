@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.commonvault.commonvault.dashboard.HomeController"
+           styleClass="fundo-dashboard">
+
+    <VBox>
+        <HBox styleClass="cabecalho">
+            <Label styleClass="titulo-header" text="CommonVault" />
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <StackPane styleClass="foto-perfil, foto-perfil-clicavel" onMouseClicked="#irParaPerfil">
+                <ImageView fx:id="fotoPerfil" fitWidth="56" fitHeight="56" pickOnBounds="true" preserveRatio="false"/>
+            </StackPane>
+        </HBox>
+
+        <StackPane VBox.vgrow="ALWAYS" styleClass="area-principal">
+            <VBox alignment="CENTER" fx:id="boxSemGrupos" spacing="0" VBox.vgrow="ALWAYS">
+                <ImageView fitWidth="480" preserveRatio="true" smooth="true" opacity="0.5">
+                    <image>
+                        <Image url="@fotos/gatoSemGrupos.png"/>
+                    </image>
+                </ImageView>
+
+                <Label text="Sem grupos ainda..." styleClass="sem-grupos-texto">
+                    <VBox.margin>
+                        <Insets top="-75"/>
+                    </VBox.margin>
+                </Label>
+            </VBox>
+
+            <ScrollPane fitToWidth="true" fx:id="scrollGrupos" managed="false" visible="false">
+                <GridPane fx:id="gradeGrupos" hgap="24" vgap="24">
+                    <padding>
+                        <Insets top="10" bottom="30" left="0" right="0"/>
+                    </padding>
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="20" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="20" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="20" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="20" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="20" hgrow="ALWAYS"/>
+                    </columnConstraints>
+                </GridPane>
+            </ScrollPane>
+        </StackPane>
+    </VBox>
+
+    <Button text="+"
+            styleClass="botao-popup"
+            onAction="#abrirPopup"
+            StackPane.alignment="BOTTOM_RIGHT"
+            minWidth="70" minHeight="70"
+            maxWidth="70" maxHeight="70">
+        <StackPane.margin>
+            <Insets bottom="30" right="30"/>
+        </StackPane.margin>
+    </Button>
+
+    <StackPane fx:id="overlayPopup"
+               visible="false"
+               managed="false"
+               styleClass="overlay-popup"
+               onMouseClicked="#fecharPopup">
+        <VBox maxHeight="-Infinity" maxWidth="420" styleClass="caixa-popup">
+            <VBox styleClass="form-popup" spacing="10">
+                <Label text="Nome do Grupo:" styleClass="label-popup"/>
+                <TextField fx:id="campoNome" promptText="Digite aqui" styleClass="input-popup"/>
+
+                <Label text="Descrição do Grupo:" styleClass="label-popup"/>
+                <TextField fx:id="campoDescricao" promptText="Digite aqui" styleClass="input-popup"/>
+
+                <Label fx:id="labelMensagem"
+                       styleClass="texto-aviso"
+                       wrapText="true"
+                       visible="false"
+                       managed="false">
+                    <VBox.margin>
+                        <Insets top="6"/>
+                    </VBox.margin>
+                </Label>
+
+                <HBox alignment="CENTER">
+                    <VBox.margin>
+                        <Insets top="14" bottom="10"/>
+                    </VBox.margin>
+                    <Button text="Criar" styleClass="botao-submit-popup" onAction="#criarGrupo"/>
+                </HBox>
+
+                <Label text="Código do Grupo:" styleClass="label-popup"/>
+
+                <HBox spacing="15" alignment="CENTER_LEFT">
+                    <VBox prefWidth="250" HBox.hgrow="ALWAYS">
+                        <TextField fx:id="campoCodigo" promptText="Digite aqui" styleClass="input-popup"/>
+                    </VBox>
+
+                    <Button text="Entrar" minWidth="-Infinity" styleClass="botao-submit-popup" onAction="#entrarGrupo"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </StackPane>
+</StackPane>

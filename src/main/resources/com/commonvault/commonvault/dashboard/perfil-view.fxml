@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.commonvault.commonvault.dashboard.PerfilController"
+           stylesheets="css/dashboard.css"
+           styleClass="fundo-dashboard">
+
+    <VBox>
+        <HBox styleClass="cabecalho" alignment="CENTER">
+            <Button text="CommonVault"
+                    styleClass="botao-titulo"
+                    onAction="#irParaHome"/>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <StackPane styleClass="foto-perfil">
+                <ImageView fx:id="fotoPerfil" fitWidth="64" fitHeight="64"/>
+            </StackPane>
+        </HBox>
+
+        <StackPane VBox.vgrow="ALWAYS" styleClass="corpo-grupo">
+            <VBox styleClass="painel-conteudo" spacing="26" alignment="CENTER">
+                <padding>
+                    <Insets top="34" right="56" bottom="34" left="56"/>
+                </padding>
+
+                <GridPane hgap="56" vgap="24" maxWidth="Infinity">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <!-- Linha 1: Nome e Telefone -->
+                    <VBox spacing="8" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                        <Label text="Nome:" styleClass="label-config"/>
+                        <TextField fx:id="txtNome"
+                                   promptText="Digite seu nome"
+                                   styleClass="campo-config"/>
+                    </VBox>
+
+                    <VBox spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                        <Label text="Telefone:" styleClass="label-config"/>
+                        <TextField fx:id="txtTelefone"
+                                   promptText="(00) 00000-0000"
+                                   styleClass="campo-config"/>
+                    </VBox>
+
+                    <!-- Linha 2: Nickname e Senha -->
+                    <VBox spacing="8" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                        <Label text="Nickname:" styleClass="label-config"/>
+                        <TextField fx:id="txtNickname"
+                                   promptText="@usuario"
+                                   styleClass="campo-config"/>
+                    </VBox>
+
+                    <VBox spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <Label text="Senha:" styleClass="label-config"/>
+                        <PasswordField fx:id="txtSenha"
+                                       promptText="Digite sua senha"
+                                       styleClass="campo-config"/>
+                    </VBox>
+
+                    <!-- Linha 3: Foto e Renda -->
+                    <HBox spacing="16" alignment="BOTTOM_LEFT" GridPane.columnIndex="0" GridPane.rowIndex="2">
+                        <StackPane styleClass="preview-foto-perfil">
+                            <ImageView fx:id="previewFoto" fitWidth="84" fitHeight="84"/>
+                        </StackPane>
+
+                        <VBox spacing="8" HBox.hgrow="ALWAYS">
+                            <Label text="Foto:" styleClass="label-config"/>
+                            <Button fx:id="btnAlterarFoto"
+                                    text="Alterar foto"
+                                    maxWidth="Infinity"
+                                    styleClass="botao-alterar-foto-perfil"
+                                    onAction="#selecionarFoto"/>
+                        </VBox>
+                    </HBox>
+
+                    <VBox spacing="8" alignment="BOTTOM_LEFT" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                        <Label text="Renda (R$):" styleClass="label-config"/>
+                        <TextField fx:id="txtRenda"
+                                   promptText="0,00"
+                                   styleClass="campo-config"/>
+                    </VBox>
+                </GridPane>
+
+                <Label fx:id="lblMensagemPerfil"
+                       styleClass="msg-feedback-config"
+                       wrapText="true"
+                       visible="false"
+                       managed="false"/>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <HBox alignment="CENTER" spacing="48">
+                    <Button text="Salvar"
+                            styleClass="botao-config, botao-acao-perfil"
+                            onAction="#solicitarSalvar"/>
+
+                    <Button text="Sair da Conta"
+                            styleClass="botao-config, botao-acao-perfil"
+                            onAction="#solicitarSairConta"/>
+
+                    <Button text="Excluir Conta"
+                            styleClass="botao-sair-grupo, botao-acao-perfil"
+                            onAction="#solicitarExcluirConta"/>
+                </HBox>
+            </VBox>
+        </StackPane>
+    </VBox>
+
+    <!-- Pop-up de confirmação (reutilizando estilos de popups.css) -->
+    <StackPane fx:id="overlayConfirmacao"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopup">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="440"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="16">
+                <Label fx:id="lblTextoConfirmacao"
+                       styleClass="label-popup"
+                       wrapText="true"/>
+
+                <VBox fx:id="boxSenhaAntiga"
+                      spacing="8"
+                      visible="false"
+                      managed="false">
+                    <Label text="Qual era sua senha antiga?"
+                           styleClass="label-popup"/>
+                    <PasswordField fx:id="txtSenhaAntiga"
+                                   promptText="Digite sua senha antiga"
+                                   styleClass="input-popup"/>
+                </VBox>
+
+                <Label fx:id="lblErroConfirmacao"
+                       styleClass="aviso-popup-despesa"
+                       wrapText="true"
+                       visible="false"
+                       managed="false"/>
+
+                <HBox alignment="CENTER" spacing="16">
+                    <Button text="Cancelar"
+                            styleClass="botao-voltar-select"
+                            onAction="#fecharPopup"/>
+
+                    <Button text="Confirmar"
+                            styleClass="botao-submit-popup"
+                            onAction="#confirmarAcao"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </StackPane>
+
+</StackPane>

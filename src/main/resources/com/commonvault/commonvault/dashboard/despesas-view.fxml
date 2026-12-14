@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.commonvault.commonvault.dashboard.DespesasController"
+           stylesheets="@css/dashboard.css"
+           styleClass="fundo-dashboard">
+
+    <VBox>
+        <HBox styleClass="cabecalho" alignment="CENTER">
+            <Button text="CommonVault"
+                    styleClass="botao-titulo"
+                    onAction="#irParaHome" />
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Label styleClass="nome-grupo-header" fx:id="lblNomeGrupo" />
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <StackPane styleClass="foto-perfil">
+                <ImageView fitWidth="64" fitHeight="64" fx:id="fotoPerfil"/>
+            </StackPane>
+        </HBox>
+
+        <HBox styleClass="corpo-grupo" spacing="28" VBox.vgrow="ALWAYS">
+
+            <VBox styleClass="menu" spacing="14">
+                <Button text="Membros"
+                        styleClass="botao-lateral"
+                        onAction="#irParaMembros"/>
+
+                <Button text="Relatórios"
+                        styleClass="botao-lateral"
+                        onAction="#irParaRelatorios"/>
+
+                <Button text="Despesas"
+                        styleClass="botao-lateral-selecionado" />
+
+                <Button text="Saldo"
+                        styleClass="botao-lateral"
+                        onAction="#irParaSaldo"/>
+
+                <Button text="Configurações"
+                        styleClass="botao-lateral"
+                        onAction="#irParaConfig"/>
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <Button text="Voltar"
+                        onAction="#irParaHome"
+                        maxWidth="Infinity"
+                        styleClass="botao-lateral" />
+            </VBox>
+
+            <VBox HBox.hgrow="ALWAYS" styleClass="painel-conteudo" spacing="18">
+
+                <HBox alignment="CENTER_LEFT">
+                    <Label fx:id="lblTotalDeve"
+                           text="Você deve: R$ 0,00"
+                           styleClass="resumo-despesa-header"/>
+
+                    <Region HBox.hgrow="ALWAYS"/>
+
+                    <Label fx:id="lblTotalReceber"
+                           text="A receber: R$ 0,00"
+                           styleClass="resumo-despesa-header"/>
+
+                    <Region HBox.hgrow="ALWAYS"/>
+
+                    <Button text="Adicionar Despesa"
+                            styleClass="botao-adicionar-despesa"
+                            onAction="#abrirAdicionarDespesa"/>
+                </HBox>
+
+                <Region styleClass="divisor-despesas"/>
+
+                <ScrollPane fitToWidth="true"
+                            hbarPolicy="NEVER"
+                            vbarPolicy="AS_NEEDED"
+                            VBox.vgrow="ALWAYS">
+                    <content>
+                        <VBox fx:id="listaDespesas" spacing="28"/>
+                    </content>
+                </ScrollPane>
+
+            </VBox>
+
+        </HBox>
+    </VBox>
+
+    <!-- Pop-up 1: Adicionar Despesa -->
+    <StackPane fx:id="overlayAdicionarDespesa"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopupAdicionar">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="440"
+              maxHeight="620"
+              onMouseClicked="#consumirClique">
+
+            <ScrollPane fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        vbarPolicy="AS_NEEDED"
+                        styleClass="scroll-popup">
+                <content>
+                    <VBox styleClass="form-popup" spacing="12">
+
+                        <Label text="Valor:" styleClass="label-popup"/>
+                        <TextField fx:id="txtValorDespesa"
+                                   promptText="Digite aqui..."
+                                   styleClass="input-popup"/>
+
+                        <Label text="Tipo de Despesa:" styleClass="label-popup"/>
+
+                        <ComboBox fx:id="comboTipoDespesa"
+                                  promptText="Escolha aqui"
+                                  styleClass="combo-popup"
+                                  maxWidth="Infinity"/>
+
+                        <HBox fx:id="boxTipoPersonalizado"
+                              spacing="8"
+                              alignment="CENTER_LEFT"
+                              visible="false"
+                              managed="false">
+                            <TextField fx:id="txtTipoPersonalizado"
+                                       promptText="Digite aqui..."
+                                       styleClass="input-popup"
+                                       HBox.hgrow="ALWAYS"/>
+                            <Button text="✕"
+                                    styleClass="botao-voltar-select"
+                                    onAction="#voltarSelectTipo"/>
+                        </HBox>
+
+                        <Label text="Integrantes:" styleClass="label-popup"/>
+
+                        <Button fx:id="btnSeletorIntegrantes"
+                                text="Escolha aqui"
+                                styleClass="seletor-multi-popup"
+                                maxWidth="Infinity"
+                                onAction="#alternarListaIntegrantes"/>
+
+                        <VBox fx:id="boxListaIntegrantes"
+                              styleClass="dropdown-integrantes-popup"
+                              spacing="8"
+                              visible="false"
+                              managed="false"/>
+
+                        <Label text="Tipo de Divisão:" styleClass="label-popup"/>
+
+                        <ComboBox fx:id="comboTipoDivisao"
+                                  promptText="Escolha aqui"
+                                  styleClass="combo-popup"
+                                  maxWidth="Infinity"/>
+
+                        <VBox fx:id="boxPorcentagens"
+                              styleClass="lista-porcentagens-popup"
+                              spacing="8"
+                              visible="false"
+                              managed="false"/>
+
+                        <Label fx:id="lblAvisoPopup"
+                               styleClass="aviso-popup-despesa"
+                               wrapText="true"
+                               visible="false"
+                               managed="false"/>
+
+                        <HBox alignment="CENTER">
+                            <Button text="Adicionar"
+                                    styleClass="botao-submit-popup"
+                                    onAction="#salvarNovaDespesa"/>
+                        </HBox>
+
+                    </VBox>
+                </content>
+            </ScrollPane>
+
+        </VBox>
+    </StackPane>
+
+    <!-- Pop-up 2: Quitar Despesa -->
+    <StackPane fx:id="overlayQuitar"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopupQuitar">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="440"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="14">
+
+                <Label text="Nome do recebedor:" styleClass="label-popup"/>
+
+                <ComboBox fx:id="comboRecebedor"
+                          promptText="Escolha aqui"
+                          styleClass="combo-popup"
+                          maxWidth="Infinity"/>
+
+                <Label text="Comprovante:" styleClass="label-popup"/>
+
+                <HBox spacing="14" alignment="CENTER_LEFT">
+                    <Button styleClass="botao-pasta-comprovante"
+                            onAction="#selecionarArquivoComprovante">
+                        <graphic>
+                            <Region styleClass="icone-pasta-comprovante"/>
+                        </graphic>
+                    </Button>
+
+                    <Button fx:id="btnEscolherComprovante"
+                            text="Escolha aqui"
+                            styleClass="seletor-arquivo-popup"
+                            maxWidth="Infinity"
+                            HBox.hgrow="ALWAYS"
+                            onAction="#selecionarArquivoComprovante"/>
+                </HBox>
+
+                <Label fx:id="lblAvisoQuitar"
+                       styleClass="aviso-popup-despesa"
+                       wrapText="true"
+                       visible="false"
+                       managed="false"/>
+
+                <HBox alignment="CENTER">
+                    <Button text="Quitar"
+                            styleClass="botao-submit-popup"
+                            onAction="#confirmarQuitacao"/>
+                </HBox>
+
+            </VBox>
+        </VBox>
+    </StackPane>
+
+    <!-- Pop-up 3: Comprovantes + Preview Lateral -->
+    <StackPane fx:id="overlayComprovantes"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopupComprovantes">
+
+        <HBox alignment="CENTER" spacing="24" pickOnBounds="false">
+
+            <!-- Pop-up Principal: Lista de Comprovantes -->
+            <VBox styleClass="caixa-popup"
+                  prefWidth="460"
+                  maxWidth="460"
+                  maxHeight="540"
+                  onMouseClicked="#consumirClique">
+
+                <VBox styleClass="form-popup" spacing="18">
+
+                    <ScrollPane fitToWidth="true"
+                                hbarPolicy="NEVER"
+                                vbarPolicy="AS_NEEDED"
+                                styleClass="scroll-popup"
+                                prefHeight="320"
+                                maxHeight="350">
+                        <content>
+                            <VBox fx:id="listaComprovantesPopup" spacing="16"/>
+                        </content>
+                    </ScrollPane>
+
+                    <HBox alignment="CENTER">
+                        <Button text="Ok"
+                                styleClass="botao-submit-popup"
+                                onAction="#fecharPopupComprovantes"/>
+                    </HBox>
+
+                </VBox>
+            </VBox>
+
+            <!-- Pop-up Secundário ao Lado: Preview + Botão Baixar -->
+            <VBox fx:id="boxPreviewComprovante"
+                  styleClass="caixa-popup"
+                  prefWidth="440"
+                  maxWidth="440"
+                  maxHeight="540"
+                  visible="false"
+                  managed="false"
+                  onMouseClicked="#consumirClique">
+
+                <VBox styleClass="form-popup" spacing="14" alignment="CENTER">
+
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <Label fx:id="lblTituloPreview"
+                               text="Comprovante"
+                               styleClass="titulo-preview-comprovante"
+                               maxWidth="Infinity"
+                               HBox.hgrow="ALWAYS"/>
+
+                        <Button text="✕"
+                                styleClass="botao-fechar-preview"
+                                onAction="#fecharPreviewComprovante"/>
+                    </HBox>
+
+                    <StackPane fx:id="areaPreviewConteudo"
+                               styleClass="area-preview-comprovante"
+                               prefHeight="320"
+                               minHeight="280"
+                               maxHeight="330"
+                               maxWidth="Infinity"/>
+
+                    <Label fx:id="lblFeedbackDownload"
+                           styleClass="aviso-popup-despesa"
+                           visible="false"
+                           managed="false"/>
+
+                    <HBox alignment="CENTER">
+                        <Button text="Baixar"
+                                styleClass="botao-submit-popup"
+                                onAction="#baixarComprovanteAtual"/>
+                    </HBox>
+
+                </VBox>
+            </VBox>
+
+        </HBox>
+    </StackPane>
+
+    <!-- Pop-up 4: Confirmar Exclusão da Despesa -->
+    <StackPane fx:id="overlayExcluirDespesa"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopupExcluir">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="440"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="22" alignment="CENTER">
+                <Label fx:id="lblTextoConfirmarExclusao"
+                       text="Certeza que deseja excluir esta despesa?"
+                       styleClass="label-popup"
+                       wrapText="true"
+                       textAlignment="CENTER"/>
+
+                <HBox spacing="16" alignment="CENTER">
+                    <Button text="Sim"
+                            styleClass="botao-submit-popup"
+                            onAction="#confirmarExclusaoDespesa"/>
+
+                    <Button text="Cancelar"
+                            styleClass="botao-submit-popup"
+                            onAction="#fecharPopupExcluir"/>
+                </HBox>
+            </VBox>
+        </VBox>
+    </StackPane>
+
+</StackPane>
