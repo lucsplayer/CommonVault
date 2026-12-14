@@ -21,6 +21,8 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -70,6 +72,18 @@ public class SaldoController {
     private StackPane overlayAdicionarSaldo;
 
     @FXML
+    private Label lblDestinatarioPixNome;
+
+    @FXML
+    private Label lblDestinatarioPixChave;
+
+    @FXML
+    private Button btnCopiarPixDestinatario;
+
+    @FXML
+    private Label lblFeedbackPixDestinatario;
+
+    @FXML
     private TextField txtValorSaldo;
 
     @FXML
@@ -110,6 +124,7 @@ public class SaldoController {
     private final GrupoDAO grupoDAO = new GrupoDAO();
 
     private Grupo grupoAtual;
+    private Usuario destinatarioPixAtual;
     private List<Saldo> saldosCarregados = new ArrayList<>();
     private File arquivoComprovanteSelecionado;
 
@@ -219,6 +234,7 @@ public class SaldoController {
                 this.grupoAtual = grupoBanco;
                 SessaoUsuario.setGrupoAtual(grupoBanco);
                 lblNomeGrupo.setText(grupoBanco.getNome());
+                atualizarInfoDestinatarioPix();
 
                 this.saldosCarregados = transacaoDAO.listarSaldosPorGrupo(grupoId);
                 carregarSaldos(this.saldosCarregados);
@@ -352,10 +368,71 @@ public class SaldoController {
     @FXML
     private void abrirAdicionarSaldo() {
         limparPopupAdicionarSaldo();
+        recarregarGrupoAtualizado();
+        atualizarInfoDestinatarioPix();
         carregarOpcoesTipoSaldo();
 
         overlayAdicionarSaldo.setVisible(true);
         overlayAdicionarSaldo.setManaged(true);
+    }
+
+    // recarrega os dados do grupo do banco para refletir alterações recentes de destinatário
+    private void recarregarGrupoAtualizado() {
+        if (grupoAtual == null || grupoAtual.getId() == null) {
+            return;
+        }
+        try {
+            Grupo grupoBanco = grupoDAO.buscarPorId(grupoAtual.getId());
+            if (grupoBanco != null) {
+                this.grupoAtual = grupoBanco;
+                SessaoUsuario.setGrupoAtual(grupoBanco);
+            }
+        } catch (SQLException ignored) {
+            // Mantém a instância atual em memória se houver falha momentânea
+        }
+    }
+
+    // atualiza no popup os dados do destinatário definido para receber o Pix das contribuições
+    private void atualizarInfoDestinatarioPix() {
+        this.destinatarioPixAtual = (grupoAtual != null) ? grupoAtual.getDestinatarioPix() : null;
+
+        lblFeedbackPixDestinatario.setVisible(false);
+        lblFeedbackPixDestinatario.setManaged(false);
+
+        if (destinatarioPixAtual == null) {
+            lblDestinatarioPixNome.setText("Destinatário do Pix: Não definido");
+            lblDestinatarioPixChave.setText("Pix: Nenhum destinatário disponível");
+            btnCopiarPixDestinatario.setDisable(true);
+            return;
+        }
+
+        lblDestinatarioPixNome.setText("Destinatário do Pix: " + destinatarioPixAtual.getNome());
+        String chavePix = destinatarioPixAtual.getPix();
+        if (chavePix != null && !chavePix.isBlank()) {
+            lblDestinatarioPixChave.setText("Pix: " + chavePix);
+            btnCopiarPixDestinatario.setDisable(false);
+        } else {
+            lblDestinatarioPixChave.setText("Pix: Não cadastrado pelo destinatário");
+            btnCopiarPixDestinatario.setDisable(true);
+        }
+    }
+
+    // copia a chave Pix do destinatário do grupo para a área de transferência
+    @FXML
+    private void copiarPixDestinatario() {
+        if (destinatarioPixAtual == null
+                || destinatarioPixAtual.getPix() == null
+                || destinatarioPixAtual.getPix().isBlank()) {
+            return;
+        }
+
+        ClipboardContent conteudo = new ClipboardContent();
+        conteudo.putString(destinatarioPixAtual.getPix());
+        Clipboard.getSystemClipboard().setContent(conteudo);
+
+        lblFeedbackPixDestinatario.setText("Chave Pix copiada!");
+        lblFeedbackPixDestinatario.setVisible(true);
+        lblFeedbackPixDestinatario.setManaged(true);
     }
 
     @FXML
@@ -481,6 +558,7 @@ public class SaldoController {
             String caminhoPersistido = copiarComprovanteParaPastaLocal(arquivoComprovanteSelecionado);
             String descricao = "Depósito de saldo - " + categoria;
             Contribuicao novaContribuicao = new Contribuicao(valor, LocalDate.now(), usuarioLogado, descricao);
+            Integer destinatarioId = (destinatarioPixAtual != null) ? destinatarioPixAtual.getId() : null;
 
             transacaoDAO.salvarContribuicaoComComprovante(
                     novaContribuicao,
@@ -488,6 +566,7 @@ public class SaldoController {
                     categoria,
                     arquivoComprovanteSelecionado.getName(),
                     caminhoPersistido,
+                    destinatarioId,
                     false
             );
 
@@ -550,6 +629,7 @@ public class SaldoController {
         overlayComprovantes.setManaged(true);
     }
 
+    // renderiza os comprovantes exibindo o botão de validação apenas para criador ou administrador
     private void renderizarListaComprovantes() {
         listaComprovantesPopup.getChildren().clear();
 
@@ -658,16 +738,11 @@ public class SaldoController {
         }
     }
 
+    // verifica se o usuário logado é criador ou administrador do grupo
     private boolean usuarioPodeValidarComprovantes() {
         Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
         if (usuarioLogado == null || usuarioLogado.getId() == null || grupoAtual == null || grupoAtual.getId() == null) {
             return false;
-        }
-
-        List<Usuario> membros = grupoAtual.getMembros();
-        if (!membros.isEmpty() && membros.get(0).getId() != null
-                && membros.get(0).getId().equals(usuarioLogado.getId())) {
-            return true;
         }
 
         try {

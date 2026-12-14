@@ -14,7 +14,7 @@
 <StackPane xmlns="http://javafx.com/javafx"
            xmlns:fx="http://javafx.com/fxml"
            fx:controller="com.commonvault.commonvault.dashboard.DespesasController"
-           stylesheets="@../../../../../../../../../CommonVault/CommonVault/src/main/resources/com/commonvault/commonvault/dashboard/css/dashboard.css"
+           stylesheets="@css/dashboard.css"
            styleClass="fundo-dashboard">
 
     <VBox>
@@ -330,6 +330,38 @@
             </VBox>
 
         </HBox>
+    </StackPane>
+
+    <!-- Pop-up 4: Confirmar Exclusão da Despesa -->
+    <StackPane fx:id="overlayExcluirDespesa"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopupExcluir">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="440"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="22" alignment="CENTER">
+                <Label fx:id="lblTextoConfirmarExclusao"
+                       text="Certeza que deseja excluir esta despesa?"
+                       styleClass="label-popup"
+                       wrapText="true"
+                       textAlignment="CENTER"/>
+
+                <HBox spacing="16" alignment="CENTER">
+                    <Button text="Sim"
+                            styleClass="botao-submit-popup"
+                            onAction="#confirmarExclusaoDespesa"/>
+
+                    <Button text="Cancelar"
+                            styleClass="botao-submit-popup"
+                            onAction="#fecharPopupExcluir"/>
+                </HBox>
+            </VBox>
+        </VBox>
     </StackPane>
 
 </StackPane>

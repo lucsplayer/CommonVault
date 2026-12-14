@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,7 +22,8 @@ public class GrupoDAO {
 
     // cria um novo grupo no banco e vincula o criador como primeiro membro
     public void salvar(Grupo grupo, Usuario criador) throws SQLException {
-        String sqlGrupo = "INSERT INTO Grupos (nome, descricao, saldo, codigo) VALUES (?, ?, ?, ?);";
+        garantirColunaDestinatarioPix();
+        String sqlGrupo = "INSERT INTO Grupos (nome, descricao, saldo, codigo, destinatario_pix_id) VALUES (?, ?, ?, ?, ?);";
 
         try (Connection conexao = ConexaoBD.obterConexao()) {
             String codigoGerado = (grupo.getCodigo() != null && grupo.getCodigo().matches("[A-Z0-9]{10}"))
@@ -29,11 +31,21 @@ public class GrupoDAO {
                     : gerarCodigoUnico(conexao);
             grupo.setCodigo(codigoGerado);
 
+            Integer destinatarioInicial = (criador != null && criador.getId() != null)
+                    ? criador.getId()
+                    : grupo.getDestinatarioPixId();
+            grupo.setDestinatarioPixId(destinatarioInicial);
+
             try (PreparedStatement instrucao = conexao.prepareStatement(sqlGrupo, Statement.RETURN_GENERATED_KEYS)) {
                 instrucao.setString(1, grupo.getNome());
                 instrucao.setString(2, grupo.getDescricao());
                 instrucao.setDouble(3, grupo.getSaldo());
                 instrucao.setString(4, codigoGerado);
+                if (destinatarioInicial != null) {
+                    instrucao.setInt(5, destinatarioInicial);
+                } else {
+                    instrucao.setNull(5, Types.INTEGER);
+                }
                 instrucao.executeUpdate();
 
                 try (ResultSet chavesGeradas = instrucao.getGeneratedKeys()) {
@@ -55,6 +67,7 @@ public class GrupoDAO {
         adicionarMembro(grupoId, usuarioId, "Membro");
     }
 
+    // registra a participação de um usuário no grupo com o cargo informado
     public void adicionarMembro(int grupoId, int usuarioId, String cargo) throws SQLException {
         garantirColunaCargo();
         String sql = "INSERT OR IGNORE INTO Membros_Grupo (usuario_id, grupo_id, cargo) VALUES (?, ?, ?);";
@@ -71,7 +84,8 @@ public class GrupoDAO {
 
     // lista todos os grupos dos quais o usuário participa
     public List<Grupo> listarPorUsuario(int usuarioId) throws SQLException {
-        String sql = "SELECT g.id, g.nome, g.descricao, g.saldo, g.codigo "
+        garantirColunaDestinatarioPix();
+        String sql = "SELECT g.id, g.nome, g.descricao, g.saldo, g.codigo, g.destinatario_pix_id "
                 + "FROM Grupos g "
                 + "INNER JOIN Membros_Grupo mg ON g.id = mg.grupo_id "
                 + "WHERE mg.usuario_id = ? "
@@ -97,7 +111,8 @@ public class GrupoDAO {
 
     // busca um grupo pelo seu id no banco de dados
     public Grupo buscarPorId(int grupoId) throws SQLException {
-        String sql = "SELECT id, nome, descricao, saldo, codigo FROM Grupos WHERE id = ?;";
+        garantirColunaDestinatarioPix();
+        String sql = "SELECT id, nome, descricao, saldo, codigo, destinatario_pix_id FROM Grupos WHERE id = ?;";
 
         try (Connection conexao = ConexaoBD.obterConexao();
              PreparedStatement instrucao = conexao.prepareStatement(sql)) {
@@ -115,13 +130,15 @@ public class GrupoDAO {
         return null;
     }
 
+    // busca um grupo pelo código de convite de 10 caracteres
     public Grupo buscarPorCodigo(String codigoInformado) throws SQLException {
         if (codigoInformado == null || codigoInformado.isBlank()) {
             return null;
         }
 
+        garantirColunaDestinatarioPix();
         String codigoNormalizado = codigoInformado.trim().toUpperCase(Locale.ROOT);
-        String sql = "SELECT id, nome, descricao, saldo, codigo FROM Grupos WHERE UPPER(codigo) = ?;";
+        String sql = "SELECT id, nome, descricao, saldo, codigo, destinatario_pix_id FROM Grupos WHERE UPPER(codigo) = ?;";
 
         try (Connection conexao = ConexaoBD.obterConexao();
              PreparedStatement instrucao = conexao.prepareStatement(sql)) {
@@ -139,6 +156,7 @@ public class GrupoDAO {
         return null;
     }
 
+    // constrói um objeto Grupo a partir do ResultSet e garante código válido
     private Grupo mapearGrupo(Connection conexao, ResultSet resultado) throws SQLException {
         int id = resultado.getInt("id");
         Grupo grupo = new Grupo(
@@ -154,9 +172,15 @@ public class GrupoDAO {
             atualizarCodigoGrupo(conexao, id, codigo);
         }
         grupo.setCodigo(codigo);
+
+        int destinatarioId = resultado.getInt("destinatario_pix_id");
+        if (!resultado.wasNull()) {
+            grupo.setDestinatarioPixId(destinatarioId);
+        }
         return grupo;
     }
 
+    // gera um código alfanumérico único de 10 caracteres para o grupo
     private String gerarCodigoUnico(Connection conexao) throws SQLException {
         String codigo;
         do {
@@ -170,6 +194,7 @@ public class GrupoDAO {
         return codigo;
     }
 
+    // verifica se o código informado já está em uso na tabela Grupos
     private boolean codigoJaExiste(Connection conexao, String codigo) throws SQLException {
         String sql = "SELECT 1 FROM Grupos WHERE codigo = ? LIMIT 1;";
         try (PreparedStatement instrucao = conexao.prepareStatement(sql)) {
@@ -180,6 +205,7 @@ public class GrupoDAO {
         }
     }
 
+    // grava o código gerado para um grupo existente no banco
     private void atualizarCodigoGrupo(Connection conexao, int grupoId, String codigo) throws SQLException {
         String sql = "UPDATE Grupos SET codigo = ? WHERE id = ?;";
         try (PreparedStatement instrucao = conexao.prepareStatement(sql)) {
@@ -210,6 +236,24 @@ public class GrupoDAO {
              PreparedStatement instrucao = conexao.prepareStatement(sql)) {
 
             instrucao.setString(1, novaDescricao);
+            instrucao.setInt(2, grupoId);
+            instrucao.executeUpdate();
+        }
+    }
+
+    // atualiza o membro destinatário do Pix das contribuições do grupo
+    public void atualizarDestinatarioPix(int grupoId, Integer destinatarioId) throws SQLException {
+        garantirColunaDestinatarioPix();
+        String sql = "UPDATE Grupos SET destinatario_pix_id = ? WHERE id = ?;";
+
+        try (Connection conexao = ConexaoBD.obterConexao();
+             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
+
+            if (destinatarioId != null) {
+                instrucao.setInt(1, destinatarioId);
+            } else {
+                instrucao.setNull(1, Types.INTEGER);
+            }
             instrucao.setInt(2, grupoId);
             instrucao.executeUpdate();
         }
@@ -250,6 +294,7 @@ public class GrupoDAO {
         }
     }
 
+    // expulsa um participante do grupo impedindo a remoção do criador
     public void expulsarMembro(int grupoId, int usuarioId) throws SQLException {
         String cargoAtual = obterCargoMembro(grupoId, usuarioId);
         if ("Criador".equalsIgnoreCase(cargoAtual)) {
@@ -321,12 +366,26 @@ public class GrupoDAO {
         }
     }
 
+    // garante que a coluna cargo exista na tabela Membros_Grupo
     private void garantirColunaCargo() throws SQLException {
         try (Connection conexao = ConexaoBD.obterConexao();
              Statement stmt = conexao.createStatement()) {
             stmt.execute("ALTER TABLE Membros_Grupo ADD COLUMN cargo TEXT DEFAULT 'Membro';");
         } catch (SQLException excecao) {
             // Ignora apenas quando a coluna 'cargo' já existe na tabela
+            if (excecao.getMessage() == null || !excecao.getMessage().toLowerCase().contains("duplicate column")) {
+                throw excecao;
+            }
+        }
+    }
+
+    // garante que a coluna destinatario_pix_id exista na tabela Grupos
+    private void garantirColunaDestinatarioPix() throws SQLException {
+        try (Connection conexao = ConexaoBD.obterConexao();
+             Statement stmt = conexao.createStatement()) {
+            stmt.execute("ALTER TABLE Grupos ADD COLUMN destinatario_pix_id INTEGER;");
+        } catch (SQLException excecao) {
+            // Ignora apenas quando a coluna 'destinatario_pix_id' já existe na tabela
             if (excecao.getMessage() == null || !excecao.getMessage().toLowerCase().contains("duplicate column")) {
                 throw excecao;
             }

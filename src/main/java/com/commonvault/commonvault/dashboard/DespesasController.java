@@ -139,11 +139,20 @@ public class DespesasController {
     @FXML
     private Label lblFeedbackDownload;
 
+    // popup 4: confirmar exclusão da despesa
+    @FXML
+    private StackPane overlayExcluirDespesa;
+
+    @FXML
+    private Label lblTextoConfirmarExclusao;
+
     private final GrupoDAO grupoDAO = new GrupoDAO();
     private final DespesaDAO despesaDAO = new DespesaDAO();
 
     private Grupo grupoAtual;
+    private String cargoUsuarioLogado = "Membro";
     private Despesa despesaParaQuitar;
+    private Despesa despesaParaExcluir;
     private File arquivoComprovanteSelecionado;
 
     private Despesa despesaComprovantesAtual;
@@ -172,6 +181,7 @@ public class DespesasController {
     public static class Comprovante {
         public final int id;
         public final int usuarioId;
+        public final int credorId;
         public final String nomeMembro;
         public final double valor;
         public final String nomeArquivo;
@@ -187,8 +197,22 @@ public class DespesasController {
                 String caminhoArquivo,
                 boolean aprovado
         ) {
+            this(id, usuarioId, 0, nomeMembro, valor, nomeArquivo, caminhoArquivo, aprovado);
+        }
+
+        public Comprovante(
+                int id,
+                int usuarioId,
+                int credorId,
+                String nomeMembro,
+                double valor,
+                String nomeArquivo,
+                String caminhoArquivo,
+                boolean aprovado
+        ) {
             this.id = id;
             this.usuarioId = usuarioId;
+            this.credorId = credorId;
             this.nomeMembro = nomeMembro;
             this.valor = valor;
             this.nomeArquivo = nomeArquivo;
@@ -199,6 +223,7 @@ public class DespesasController {
 
     public static class Despesa {
         public final int id;
+        public final int criadorId;
         public final String titulo;
         public final double valorTotal;
         public final List<ItemDivida> aPagar;
@@ -206,7 +231,19 @@ public class DespesasController {
         public final List<Comprovante> comprovantes;
 
         public Despesa(int id, String titulo, double valorTotal, List<ItemDivida> aPagar, List<ItemDivida> aReceber) {
+            this(id, 0, titulo, valorTotal, aPagar, aReceber);
+        }
+
+        public Despesa(
+                int id,
+                int criadorId,
+                String titulo,
+                double valorTotal,
+                List<ItemDivida> aPagar,
+                List<ItemDivida> aReceber
+        ) {
             this.id = id;
+            this.criadorId = criadorId;
             this.titulo = titulo;
             this.valorTotal = valorTotal;
             this.aPagar = aPagar;
@@ -282,7 +319,7 @@ public class DespesasController {
         }
     }
 
-    // consulta as Despesa do grupoAtual no DespesaDAO e atualiza a listagem
+    // consulta o cargo do usuário logado e as Despesa em aberto no DespesaDAO
     private void recarregarDespesasDoBanco() {
         Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
         if (grupoAtual == null || grupoAtual.getId() == null || usuarioLogado == null || usuarioLogado.getId() == null) {
@@ -290,6 +327,7 @@ public class DespesasController {
         }
 
         try {
+            this.cargoUsuarioLogado = grupoDAO.obterCargoMembro(grupoAtual.getId(), usuarioLogado.getId());
             List<Despesa> despesas = despesaDAO.listarDespesasDoGrupo(grupoAtual.getId(), usuarioLogado.getId());
             carregarDespesas(despesas);
         } catch (SQLException excecao) {
@@ -297,31 +335,46 @@ public class DespesasController {
         }
     }
 
-    // renderiza a lista de Despesa na tela e calcula os totais de lblTotalDeve e lblTotalReceber
+    // renderiza as despesas pendentes na tela e calcula os totais de lblTotalDeve e lblTotalReceber
     public void carregarDespesas(List<Despesa> despesas) {
         listaDespesas.getChildren().clear();
 
         double totalDeve = 0.0;
         double totalReceber = 0.0;
+        int despesasExibidas = 0;
 
-        if (despesas == null || despesas.isEmpty()) {
-            Label lblVazio = new Label("Nenhuma despesa cadastrada neste grupo.");
-            lblVazio.getStyleClass().add("texto-despesa-item");
-            listaDespesas.getChildren().add(lblVazio);
-        } else {
+        if (despesas != null) {
             for (Despesa despesa : despesas) {
+                double faltaPagar = 0.0;
+                double faltaReceber = 0.0;
+
                 for (ItemDivida item : despesa.aPagar) {
                     if (!item.pago) {
+                        faltaPagar += item.valor;
                         totalDeve += item.valor;
                     }
                 }
                 for (ItemDivida item : despesa.aReceber) {
                     if (!item.pago) {
+                        faltaReceber += item.valor;
                         totalReceber += item.valor;
                     }
                 }
-                adicionarCardDespesa(despesa);
+
+                boolean participouDoRateio = !despesa.aPagar.isEmpty() || !despesa.aReceber.isEmpty();
+                boolean quitadaParaUsuario = participouDoRateio && faltaPagar <= 0.009 && faltaReceber <= 0.009;
+
+                if (!quitadaParaUsuario) {
+                    adicionarCardDespesa(despesa);
+                    despesasExibidas++;
+                }
             }
+        }
+
+        if (despesasExibidas == 0) {
+            Label lblVazio = new Label("Nenhuma despesa cadastrada neste grupo.");
+            lblVazio.getStyleClass().add("texto-despesa-item");
+            listaDespesas.getChildren().add(lblVazio);
         }
 
         lblTotalDeve.setText("Você deve: " + formatarMoeda(totalDeve));
@@ -354,8 +407,8 @@ public class DespesasController {
 
         VBox colEsquerda = new VBox(10);
         colEsquerda.setAlignment(Pos.TOP_LEFT);
-        colEsquerda.setMinWidth(258);
-        colEsquerda.setPrefWidth(258);
+        colEsquerda.setMinWidth(350);
+        colEsquerda.setPrefWidth(350);
 
         Label lblValorTotal = new Label("Valor total: " + formatarMoeda(despesa.valorTotal));
         lblValorTotal.getStyleClass().add("texto-despesa-item");
@@ -375,16 +428,30 @@ public class DespesasController {
         Label lblFalta = new Label(textoFalta);
         lblFalta.getStyleClass().add("texto-despesa-item");
 
-        Button btnQuitar = new Button("Quitar");
-        btnQuitar.getStyleClass().add("botao-acao-despesa");
-        btnQuitar.setOnAction(e -> abrirPopupQuitar(despesa));
+        HBox boxBotoes = new HBox(12);
+        boxBotoes.setAlignment(Pos.CENTER_LEFT);
+
+        if (faltaPagar > 0.009) {
+            Button btnQuitar = new Button("Quitar");
+            btnQuitar.getStyleClass().add("botao-acao-despesa");
+            btnQuitar.setMinWidth(Region.USE_PREF_SIZE);
+            btnQuitar.setOnAction(e -> abrirPopupQuitar(despesa));
+            boxBotoes.getChildren().add(btnQuitar);
+        }
 
         Button btnComprovantes = new Button("Comprovantes");
         btnComprovantes.getStyleClass().add("botao-acao-despesa");
+        btnComprovantes.setMinWidth(Region.USE_PREF_SIZE);
         btnComprovantes.setOnAction(e -> abrirPopupComprovantes(despesa));
+        boxBotoes.getChildren().add(btnComprovantes);
 
-        HBox boxBotoes = new HBox(12, btnQuitar, btnComprovantes);
-        boxBotoes.setAlignment(Pos.CENTER_LEFT);
+        if (usuarioPodeExcluirDespesa(despesa)) {
+            Button btnExcluir = new Button("Excluir");
+            btnExcluir.getStyleClass().add("botao-acao-despesa");
+            btnExcluir.setMinWidth(Region.USE_PREF_SIZE);
+            btnExcluir.setOnAction(e -> abrirPopupExcluir(despesa));
+            boxBotoes.getChildren().add(btnExcluir);
+        }
 
         colEsquerda.getChildren().addAll(lblValorTotal, lblFalta, boxBotoes);
 
@@ -483,6 +550,21 @@ public class DespesasController {
 
         containerDespesa.getChildren().addAll(btnToggle, boxDetalhes);
         listaDespesas.getChildren().add(containerDespesa);
+    }
+
+    // verifica se o usuário logado é criador do grupo, administrador ou criador da despesa
+    private boolean usuarioPodeExcluirDespesa(Despesa despesa) {
+        Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
+        if (usuarioLogado == null || usuarioLogado.getId() == null || despesa == null) {
+            return false;
+        }
+
+        if (usuarioLogado.getId() == despesa.criadorId) {
+            return true;
+        }
+
+        return "Criador".equalsIgnoreCase(cargoUsuarioLogado)
+                || "Administrador".equalsIgnoreCase(cargoUsuarioLogado);
     }
 
     // popup 1: adicionar despesa
@@ -762,7 +844,7 @@ public class DespesasController {
 
     // popup 2: quitar despesa e mandar comprovante para aprovação
 
-    // preenche o comboRecebedor com os envolvidos na Despesa e abre o popup de quitação
+    // preenche o comboRecebedor apenas com os credores pendentes do usuário e abre o popup de quitação
     private void abrirPopupQuitar(Despesa despesa) {
         this.despesaParaQuitar = despesa;
         this.arquivoComprovanteSelecionado = null;
@@ -773,16 +855,16 @@ public class DespesasController {
 
         if (despesa.aPagar != null) {
             for (ItemDivida item : despesa.aPagar) {
-                mapaRecebedoresQuitar.putIfAbsent(item.nomeMembro, item);
-            }
-        }
-        if (despesa.aReceber != null) {
-            for (ItemDivida item : despesa.aReceber) {
-                mapaRecebedoresQuitar.putIfAbsent(item.nomeMembro, item);
+                if (!item.pago) {
+                    mapaRecebedoresQuitar.putIfAbsent(item.nomeMembro, item);
+                }
             }
         }
 
         comboRecebedor.getItems().addAll(mapaRecebedoresQuitar.keySet());
+        if (comboRecebedor.getItems().size() == 1) {
+            comboRecebedor.getSelectionModel().selectFirst();
+        }
 
         btnEscolherComprovante.setText("Escolha aqui");
         setVisivel(lblAvisoQuitar, false);
@@ -822,7 +904,7 @@ public class DespesasController {
         }
     }
 
-    // valida o recebedor e o anexo, salva o arquivo na pasta local e registra o Comprovante no banco
+    // valida o recebedor e o anexo, salva o arquivo na pasta local e registra o Comprovante vinculado ao pagador
     @FXML
     private void confirmarQuitacao() {
         String recebedor = comboRecebedor.getValue();
@@ -842,16 +924,26 @@ public class DespesasController {
             return;
         }
 
+        ItemDivida itemRelacionado = mapaRecebedoresQuitar.get(recebedor);
+        if (itemRelacionado == null) {
+            mostrarAvisoQuitar("Selecione um recebedor válido para esta despesa.");
+            return;
+        }
+
         try {
             String caminhoPersistido = copiarComprovanteParaPastaLocal(arquivoComprovanteSelecionado);
-            ItemDivida itemRelacionado = mapaRecebedoresQuitar.get(recebedor);
-            double valorItem = (itemRelacionado != null) ? itemRelacionado.valor : despesaParaQuitar.valorTotal;
-            int usuarioReferenciaId = (itemRelacionado != null) ? itemRelacionado.usuarioId : usuarioLogado.getId();
+            double valorItem = itemRelacionado.valor;
+            int pagadorId = usuarioLogado.getId();
+            int credorId = itemRelacionado.usuarioId;
+            String nomePagador = (usuarioLogado.getNome() != null && !usuarioLogado.getNome().isBlank())
+                    ? usuarioLogado.getNome()
+                    : "Membro #" + pagadorId;
 
             Comprovante salvo = despesaDAO.adicionarComprovante(
                     despesaParaQuitar.id,
-                    usuarioReferenciaId,
-                    recebedor,
+                    pagadorId,
+                    credorId,
+                    nomePagador,
                     valorItem,
                     arquivoComprovanteSelecionado.getName(),
                     caminhoPersistido
@@ -950,7 +1042,7 @@ public class DespesasController {
         }
     }
 
-    // alterna o status aprovado do Comprovante no banco e atualiza os saldos da tela
+    // alterna o status aprovado do Comprovante no banco apenas para o pagador correspondente
     private void alternarAprovacaoComprovante(Comprovante comp, Button btnVerificar) {
         if (despesaComprovantesAtual == null) {
             return;
@@ -967,7 +1059,8 @@ public class DespesasController {
             despesaDAO.atualizarAprovacaoComprovante(
                     comp.id,
                     despesaComprovantesAtual.id,
-                    comp.nomeMembro,
+                    comp.usuarioId,
+                    comp.credorId,
                     novoStatus
             );
             comp.aprovado = novoStatus;
@@ -1134,6 +1227,51 @@ public class DespesasController {
         fecharPreviewComprovante();
         setVisivel(overlayComprovantes, false);
         despesaComprovantesAtual = null;
+    }
+
+    // popup 4: confirmar exclusão da despesa
+
+    // abre o popup de confirmação para excluir a despesa selecionada
+    private void abrirPopupExcluir(Despesa despesa) {
+        if (!usuarioPodeExcluirDespesa(despesa)) {
+            exibirAlertaErro("Permissão negada", "Apenas o criador do grupo, administradores ou o criador da despesa podem excluí-la.");
+            return;
+        }
+
+        this.despesaParaExcluir = despesa;
+        lblTextoConfirmarExclusao.setText("Certeza que deseja excluir a despesa \"" + despesa.titulo + "\"?");
+        setVisivel(overlayExcluirDespesa, true);
+    }
+
+    // fecha o popup de confirmação de exclusão da despesa
+    @FXML
+    private void fecharPopupExcluir() {
+        setVisivel(overlayExcluirDespesa, false);
+        despesaParaExcluir = null;
+    }
+
+    // exclui a despesa confirmada no banco e atualiza a listagem da tela
+    @FXML
+    private void confirmarExclusaoDespesa() {
+        if (despesaParaExcluir == null) {
+            fecharPopupExcluir();
+            return;
+        }
+
+        if (!usuarioPodeExcluirDespesa(despesaParaExcluir)) {
+            fecharPopupExcluir();
+            exibirAlertaErro("Permissão negada", "Apenas o criador do grupo, administradores ou o criador da despesa podem excluí-la.");
+            return;
+        }
+
+        try {
+            despesaDAO.excluirDespesa(despesaParaExcluir.id);
+            fecharPopupExcluir();
+            recarregarDespesasDoBanco();
+        } catch (SQLException excecao) {
+            fecharPopupExcluir();
+            exibirAlertaErro("Erro ao excluir despesa", "Não foi possível apagar a despesa do banco de dados.");
+        }
     }
 
     private void limparPopupAdicionar() {

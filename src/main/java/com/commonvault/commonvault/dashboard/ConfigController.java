@@ -9,7 +9,10 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
@@ -19,6 +22,7 @@ import javafx.scene.layout.StackPane;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.List;
 
 public class ConfigController {
 
@@ -47,6 +51,15 @@ public class ConfigController {
     private Label lblMsgCodigo;
 
     @FXML
+    private ComboBox<Usuario> comboDestinatarioPix;
+
+    @FXML
+    private Button btnSalvarDestinatarioPix;
+
+    @FXML
+    private Label lblMsgDestinatarioPix;
+
+    @FXML
     private StackPane overlayConfirmacao;
 
     @FXML
@@ -55,6 +68,7 @@ public class ConfigController {
     private enum TipoAcao {
         ALTERAR_NOME,
         ALTERAR_DESCRICAO,
+        ALTERAR_DESTINATARIO_PIX,
         SAIR_GRUPO
     }
 
@@ -65,6 +79,8 @@ public class ConfigController {
     // carrega a foto do Usuario logado e preenche a tela com o Grupo da SessaoUsuario
     @FXML
     public void initialize() {
+        configurarComboDestinatario();
+
         Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
         if (usuarioLogado != null) {
             FotoPerfilUtil.aplicarAvatarCircular(fotoPerfil, usuarioLogado.getFotoCaminho());
@@ -76,33 +92,105 @@ public class ConfigController {
         }
     }
 
+    // define como cada membro e sua chave Pix aparecem no seletor de destinatário
+    private void configurarComboDestinatario() {
+        comboDestinatarioPix.setCellFactory(lista -> new ListCell<>() {
+            @Override
+            protected void updateItem(Usuario usuario, boolean empty) {
+                super.updateItem(usuario, empty);
+                setText(empty || usuario == null ? null : formatarItemDestinatario(usuario));
+            }
+        });
+
+        comboDestinatarioPix.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Usuario usuario, boolean empty) {
+                super.updateItem(usuario, empty);
+                setText(empty || usuario == null ? null : formatarItemDestinatario(usuario));
+            }
+        });
+    }
+
+    // formata o nome, tag e chave Pix do membro para exibição no ComboBox
+    private String formatarItemDestinatario(Usuario usuario) {
+        String tag = (usuario.getTag() != null && !usuario.getTag().isBlank()) ? " (" + usuario.getTag() + ")" : "";
+        String pix = (usuario.getPix() != null && !usuario.getPix().isBlank())
+                ? "Pix: " + usuario.getPix()
+                : "Sem chave Pix cadastrada";
+        return usuario.getNome() + tag + " • " + pix;
+    }
+
     // puxa os dados do Grupo da SessaoUsuario ou busca no banco pelo codigoGrupo
     public void carregarDadosGrupo(String codigoGrupo) {
-        Grupo grupoSessao = SessaoUsuario.getGrupoAtual();
-        if (grupoSessao != null && String.valueOf(grupoSessao.getId()).equals(codigoGrupo)) {
-            exibirDadosGrupo(grupoSessao);
-            return;
-        }
-
         try {
             int grupoId = Integer.parseInt(codigoGrupo);
             Grupo grupoBanco = grupoDAO.buscarPorId(grupoId);
             if (grupoBanco != null) {
                 SessaoUsuario.setGrupoAtual(grupoBanco);
                 exibirDadosGrupo(grupoBanco);
+                return;
             }
         } catch (NumberFormatException | SQLException excecao) {
+            // Caso falhe a recarga direta, utiliza o grupo em sessão se disponível
+        }
+
+        Grupo grupoSessao = SessaoUsuario.getGrupoAtual();
+        if (grupoSessao != null && String.valueOf(grupoSessao.getId()).equals(codigoGrupo)) {
+            exibirDadosGrupo(grupoSessao);
+        } else {
             exibirAlertaErro("Erro ao carregar grupo", "Não foi possível carregar as configurações do grupo.");
         }
     }
 
-    // preenche os campos da tela com o nome, descrição e código do Grupo recebido
+    // preenche os campos da tela com o nome, descrição, código e destinatário do Grupo recebido
     private void exibirDadosGrupo(Grupo grupo) {
         this.grupoAtual = grupo;
         lblNomeGrupo.setText(grupo.getNome());
         txtNomeGrupo.setText(grupo.getNome());
         txtDescricaoGrupo.setText(grupo.getDescricao());
         lblCodigoGrupo.setText(grupo.getCodigo() != null ? grupo.getCodigo() : "");
+
+        carregarOpcoesDestinatario(grupo);
+    }
+
+    // preenche o ComboBox de destinatário do Pix e aplica permissão de edição para admin/criador
+    private void carregarOpcoesDestinatario(Grupo grupo) {
+        List<Usuario> membros = grupo.getMembros();
+        comboDestinatarioPix.getItems().setAll(membros);
+
+        Usuario destinatarioAtual = grupo.getDestinatarioPix();
+        if (destinatarioAtual != null) {
+            for (Usuario membro : comboDestinatarioPix.getItems()) {
+                if (membro.getId() != null && membro.getId().equals(destinatarioAtual.getId())) {
+                    comboDestinatarioPix.setValue(membro);
+                    break;
+                }
+            }
+        }
+
+        boolean podeAlterar = usuarioPodeGerenciarGrupo();
+        comboDestinatarioPix.setDisable(!podeAlterar);
+        btnSalvarDestinatarioPix.setVisible(podeAlterar);
+        btnSalvarDestinatarioPix.setManaged(podeAlterar);
+
+        if (!podeAlterar) {
+            mostrarFeedback(lblMsgDestinatarioPix, "Apenas o criador ou administradores podem alterar o destinatário do Pix.");
+        }
+    }
+
+    // verifica se o usuário logado possui cargo de Criador ou Administrador no grupo
+    private boolean usuarioPodeGerenciarGrupo() {
+        Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
+        if (usuarioLogado == null || usuarioLogado.getId() == null || grupoAtual == null || grupoAtual.getId() == null) {
+            return false;
+        }
+
+        try {
+            String cargo = grupoDAO.obterCargoMembro(grupoAtual.getId(), usuarioLogado.getId());
+            return "Criador".equalsIgnoreCase(cargo) || "Administrador".equalsIgnoreCase(cargo);
+        } catch (SQLException excecao) {
+            return false;
+        }
     }
 
     // valida o nome em txtNomeGrupo e abre o popup de confirmação
@@ -133,6 +221,25 @@ public class ConfigController {
 
         acaoPendente = TipoAcao.ALTERAR_DESCRICAO;
         abrirPopup("Certeza que deseja alterar a descrição do grupo?");
+    }
+
+    // valida o destinatário selecionado e abre o popup de confirmação para admin/criador
+    @FXML
+    private void solicitarSalvarDestinatarioPix() {
+        ocultarMensagens();
+        if (!usuarioPodeGerenciarGrupo()) {
+            mostrarFeedback(lblMsgDestinatarioPix, "Apenas o criador ou administradores podem alterar o destinatário do Pix.");
+            return;
+        }
+
+        Usuario selecionado = comboDestinatarioPix.getValue();
+        if (selecionado == null || selecionado.getId() == null) {
+            mostrarFeedback(lblMsgDestinatarioPix, "Selecione um membro para receber o Pix das contribuições.");
+            return;
+        }
+
+        acaoPendente = TipoAcao.ALTERAR_DESTINATARIO_PIX;
+        abrirPopup("Certeza que deseja definir " + selecionado.getNome() + " como destinatário do Pix?");
     }
 
     // copia o código de lblCodigoGrupo para a área de transferência
@@ -182,6 +289,16 @@ public class ConfigController {
                 fecharPopup();
                 mostrarFeedback(lblMsgDescricao, "Descrição alterada com sucesso!");
 
+            } else if (acaoPendente == TipoAcao.ALTERAR_DESTINATARIO_PIX) {
+                Usuario selecionado = comboDestinatarioPix.getValue();
+                if (selecionado != null && selecionado.getId() != null) {
+                    grupoDAO.atualizarDestinatarioPix(grupoAtual.getId(), selecionado.getId());
+                    grupoAtual.setDestinatarioPixId(selecionado.getId());
+                    SessaoUsuario.setGrupoAtual(grupoAtual);
+                }
+                fecharPopup();
+                mostrarFeedback(lblMsgDestinatarioPix, "Destinatário do Pix atualizado com sucesso!");
+
             } else if (acaoPendente == TipoAcao.SAIR_GRUPO) {
                 Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
                 if (usuarioLogado != null && usuarioLogado.getId() != null) {
@@ -229,6 +346,10 @@ public class ConfigController {
         lblMsgDescricao.setManaged(false);
         lblMsgCodigo.setVisible(false);
         lblMsgCodigo.setManaged(false);
+        if (usuarioPodeGerenciarGrupo()) {
+            lblMsgDestinatarioPix.setVisible(false);
+            lblMsgDestinatarioPix.setManaged(false);
+        }
     }
 
     @FXML

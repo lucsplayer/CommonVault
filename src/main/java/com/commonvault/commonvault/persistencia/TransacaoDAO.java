@@ -7,8 +7,6 @@ import com.commonvault.commonvault.model.Rateio;
 import com.commonvault.commonvault.model.Transacao;
 import com.commonvault.commonvault.model.Usuario;
 import com.commonvault.commonvault.dashboard.SaldoController;
-import java.util.LinkedHashSet;
-import java.util.Set;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -287,11 +285,32 @@ public class TransacaoDAO {
             String nomeComprovante,
             String caminhoComprovante,
             boolean aprovado) throws SQLException {
+        salvarContribuicaoComComprovante(
+                contribuicao,
+                grupo,
+                categoria,
+                nomeComprovante,
+                caminhoComprovante,
+                null,
+                aprovado
+        );
+    }
 
+    // salva uma contribuição com comprovante e destinatário do Pix no banco de dados
+    public void salvarContribuicaoComComprovante(
+            Contribuicao contribuicao,
+            Grupo grupo,
+            String categoria,
+            String nomeComprovante,
+            String caminhoComprovante,
+            Integer destinatarioId,
+            boolean aprovado) throws SQLException {
+
+        garantirColunaDestinatarioTransacao();
         String sql = "INSERT INTO Transacoes "
                 + "(tipo, valor, data, descricao, usar_saldo, usuario_id, grupo_id, categoria_id, "
-                + "comprovante_nome, comprovante_caminho, aprovado) "
-                + "VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?);";
+                + "comprovante_nome, comprovante_caminho, destinatario_id, aprovado) "
+                + "VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?);";
 
         try (Connection conexao = ConexaoBD.obterConexao()) {
             conexao.setAutoCommit(false);
@@ -314,7 +333,14 @@ public class TransacaoDAO {
 
                     instrucao.setString(8, nomeComprovante);
                     instrucao.setString(9, caminhoComprovante);
-                    instrucao.setInt(10, aprovado ? 1 : 0);
+
+                    if (destinatarioId != null) {
+                        instrucao.setInt(10, destinatarioId);
+                    } else {
+                        instrucao.setNull(10, Types.INTEGER);
+                    }
+
+                    instrucao.setInt(11, aprovado ? 1 : 0);
                     instrucao.executeUpdate();
 
                     try (ResultSet chavesGeradas = instrucao.getGeneratedKeys()) {
@@ -416,6 +442,19 @@ public class TransacaoDAO {
                 throw excecao;
             } finally {
                 conexao.setAutoCommit(true);
+            }
+        }
+    }
+
+    // garante que a coluna destinatario_id exista na tabela Transacoes
+    private void garantirColunaDestinatarioTransacao() throws SQLException {
+        try (Connection conexao = ConexaoBD.obterConexao();
+             Statement stmt = conexao.createStatement()) {
+            stmt.execute("ALTER TABLE Transacoes ADD COLUMN destinatario_id INTEGER;");
+        } catch (SQLException excecao) {
+            // Ignora apenas quando a coluna 'destinatario_id' já existe na tabela
+            if (excecao.getMessage() == null || !excecao.getMessage().toLowerCase().contains("duplicate column")) {
+                throw excecao;
             }
         }
     }

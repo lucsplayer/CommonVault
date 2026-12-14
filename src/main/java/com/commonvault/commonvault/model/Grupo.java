@@ -1,12 +1,7 @@
 package com.commonvault.commonvault.model;
 
 import com.commonvault.commonvault.exception.SaldoInsuficienteException;
-import com.commonvault.commonvault.persistencia.ConexaoBD;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,11 +13,11 @@ public class Grupo {
     private String descricao;
     private double saldo;
     private String codigo;
+    private Integer destinatarioPixId;
 
     private List<Usuario> membros;
     private List<Transacao> transacoes;
     private List<AtualizarSistema> observadores;
-
 
     public Grupo() {
         this.saldo = 0.0;
@@ -72,91 +67,6 @@ public class Grupo {
         }
     }
 
-    // lista todos os grupos em que o usuarioId participa
-    public List<Grupo> listarPorUsuario(int usuarioId) throws SQLException {
-        String sql = "SELECT g.id, g.nome, g.descricao, g.saldo "
-                + "FROM Grupos g "
-                + "INNER JOIN Membros_Grupo mg ON g.id = mg.grupo_id "
-                + "WHERE mg.usuario_id = ? "
-                + "ORDER BY g.nome;";
-
-        List<Grupo> grupos = new ArrayList<>();
-
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
-
-            instrucao.setInt(1, usuarioId);
-
-            try (ResultSet resultado = instrucao.executeQuery()) {
-                while (resultado.next()) {
-                    Grupo grupo = new Grupo(
-                            resultado.getInt("id"),
-                            resultado.getString("nome"),
-                            resultado.getString("descricao"),
-                            resultado.getDouble("saldo")
-                    );
-                    carregarMembros(grupo);
-                    grupos.add(grupo);
-                }
-            }
-        }
-        return grupos;
-    }
-
-    // busca um grupo no banco pelo grupoId e carrega seus membros
-    public Grupo buscarPorId(int grupoId) throws SQLException {
-        String sql = "SELECT id, nome, descricao, saldo FROM Grupos WHERE id = ?;";
-
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
-
-            instrucao.setInt(1, grupoId);
-
-            try (ResultSet resultado = instrucao.executeQuery()) {
-                if (resultado.next()) {
-                    Grupo grupo = new Grupo(
-                            resultado.getInt("id"),
-                            resultado.getString("nome"),
-                            resultado.getString("descricao"),
-                            resultado.getDouble("saldo")
-                    );
-                    carregarMembros(grupo);
-                    return grupo;
-                }
-            }
-        }
-        return null;
-    }
-
-    // busca os membros vinculados ao grupo no banco e preenche a lista
-    public void carregarMembros(Grupo grupo) throws SQLException {
-        String sql = "SELECT u.id, u.tag, u.nome, u.senha, u.renda, u.pix "
-                + "FROM Usuarios u "
-                + "INNER JOIN Membros_Grupo mg ON u.id = mg.usuario_id "
-                + "WHERE mg.grupo_id = ? "
-                + "ORDER BY u.nome;";
-
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
-
-            instrucao.setInt(1, grupo.getId());
-
-            try (ResultSet resultado = instrucao.executeQuery()) {
-                while (resultado.next()) {
-                    Usuario membro = new Usuario(
-                            resultado.getString("tag"),
-                            resultado.getString("nome"),
-                            resultado.getString("senha"),
-                            resultado.getDouble("renda"),
-                            resultado.getString("pix")
-                    );
-                    membro.setId(resultado.getInt("id"));
-                    grupo.adicionarMembro(membro);
-                }
-            }
-        }
-    }
-
     // remove um Usuario da lista de membros do grupo
     public void removerMembro(Usuario usuario) {
         if (usuario != null) {
@@ -174,6 +84,21 @@ public class Grupo {
         for (AtualizarSistema observador : this.observadores) {
             observador.atualizar(this, transacao);
         }
+    }
+
+    // retorna o membro definido como destinatário do Pix ou o criador como padrão
+    public Usuario getDestinatarioPix() {
+        if (this.membros.isEmpty()) {
+            return null;
+        }
+        if (this.destinatarioPixId != null) {
+            for (Usuario membro : this.membros) {
+                if (membro.getId() != null && membro.getId().equals(this.destinatarioPixId)) {
+                    return membro;
+                }
+            }
+        }
+        return this.membros.get(0);
     }
 
     public Integer getId() {
@@ -204,9 +129,25 @@ public class Grupo {
         return saldo;
     }
 
-    public String getCodigo() { return codigo; }
+    public void setSaldo(double saldo) {
+        this.saldo = saldo;
+    }
 
-    public void setCodigo(String codigo) { this.codigo = codigo; }
+    public String getCodigo() {
+        return codigo;
+    }
+
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
+    }
+
+    public Integer getDestinatarioPixId() {
+        return destinatarioPixId;
+    }
+
+    public void setDestinatarioPixId(Integer destinatarioPixId) {
+        this.destinatarioPixId = destinatarioPixId;
+    }
 
     // retorna uma lista somente leitura dos membros do grupo
     public List<Usuario> getMembros() {

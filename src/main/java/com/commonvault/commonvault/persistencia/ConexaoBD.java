@@ -40,7 +40,9 @@ public class ConexaoBD {
                 + "nome TEXT NOT NULL, "
                 + "descricao TEXT, "
                 + "saldo REAL NOT NULL DEFAULT 0.0, "
-                + "codigo TEXT UNIQUE"
+                + "codigo TEXT UNIQUE, "
+                + "destinatario_pix_id INTEGER, "
+                + "FOREIGN KEY (destinatario_pix_id) REFERENCES Usuarios(id)"
                 + ");";
 
         String sqlMembrosGrupo = "CREATE TABLE IF NOT EXISTS Membros_Grupo ("
@@ -67,9 +69,11 @@ public class ConexaoBD {
                 + "usuario_id INTEGER NOT NULL, "
                 + "grupo_id INTEGER NOT NULL, "
                 + "categoria_id INTEGER, "
+                + "destinatario_id INTEGER, "
                 + "FOREIGN KEY (usuario_id) REFERENCES Usuarios(id), "
                 + "FOREIGN KEY (grupo_id) REFERENCES Grupos(id), "
-                + "FOREIGN KEY (categoria_id) REFERENCES Categorias(id)"
+                + "FOREIGN KEY (categoria_id) REFERENCES Categorias(id), "
+                + "FOREIGN KEY (destinatario_id) REFERENCES Usuarios(id)"
                 + ");";
 
         String sqlRateios = "CREATE TABLE IF NOT EXISTS Rateios ("
@@ -102,8 +106,10 @@ public class ConexaoBD {
             executarAlteracaoSegura(conexao, "ALTER TABLE Transacoes ADD COLUMN comprovante_nome TEXT;");
             executarAlteracaoSegura(conexao, "ALTER TABLE Transacoes ADD COLUMN comprovante_caminho TEXT;");
             executarAlteracaoSegura(conexao, "ALTER TABLE Transacoes ADD COLUMN aprovado INTEGER NOT NULL DEFAULT 1;");
+            executarAlteracaoSegura(conexao, "ALTER TABLE Transacoes ADD COLUMN destinatario_id INTEGER;");
             executarAlteracaoSegura(conexao, "ALTER TABLE Grupos ADD COLUMN codigo TEXT;");
             executarAlteracaoSegura(conexao, "CREATE UNIQUE INDEX IF NOT EXISTS idx_grupos_codigo ON Grupos(codigo);");
+            executarAlteracaoSegura(conexao, "ALTER TABLE Grupos ADD COLUMN destinatario_pix_id INTEGER;");
             executarAlteracaoSegura(conexao, "ALTER TABLE Membros_Grupo ADD COLUMN cargo TEXT NOT NULL DEFAULT 'Membro';");
         }
 

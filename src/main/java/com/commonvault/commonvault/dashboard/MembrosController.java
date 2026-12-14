@@ -370,20 +370,6 @@ public class MembrosController {
         return btnCopiar;
     }
 
-    private void removerMembroDoGrupo(Usuario usuario, HBox linha) {
-        if (grupoAtual == null || grupoAtual.getId() == null || usuario.getId() == null) {
-            return;
-        }
-
-        try {
-            grupoDAO.removerMembro(grupoAtual.getId(), usuario.getId());
-            grupoAtual.removerMembro(usuario);
-            listaMembros.getChildren().remove(linha);
-        } catch (SQLException excecao) {
-            exibirAlertaErro("Erro ao remover membro", "Não foi possível remover o participante do grupo.");
-        }
-    }
-
     private VBox criarColunaDados(double larguraBase) {
         VBox coluna = new VBox(4);
         coluna.setAlignment(Pos.CENTER_LEFT);
