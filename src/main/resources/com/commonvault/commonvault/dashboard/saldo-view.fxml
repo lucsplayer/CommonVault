@@ -69,7 +69,7 @@
             <VBox HBox.hgrow="ALWAYS" styleClass="painel-conteudo" spacing="18">
 
                 <!-- Cabeçalho da Área Principal -->
-                <HBox alignment="CENTER_LEFT">
+                <HBox alignment="CENTER_LEFT" spacing="14">
                     <Label fx:id="lblSaldoTotal"
                            text="Saldo total: R$ 0,00"
                            styleClass="resumo-despesa-header"/>
@@ -82,9 +82,15 @@
 
                     <Region HBox.hgrow="ALWAYS"/>
 
-                    <Button text="Adicionar Saldo"
-                            styleClass="botao-adicionar-despesa"
-                            onAction="#abrirAdicionarSaldo"/>
+                    <HBox spacing="12" alignment="CENTER_RIGHT">
+                        <Button text="Abater Saldo"
+                                styleClass="botao-adicionar-despesa"
+                                onAction="#abrirAbaterSaldo"/>
+
+                        <Button text="Adicionar Saldo"
+                                styleClass="botao-adicionar-despesa"
+                                onAction="#abrirAdicionarSaldo"/>
+                    </HBox>
                 </HBox>
 
                 <!-- Linha divisória branca -->
@@ -289,6 +295,100 @@
             </VBox>
 
         </HBox>
+    </StackPane>
+
+    <!-- Pop-up 3: Abater Saldo + Histórico dos Últimos Abatimentos -->
+    <StackPane fx:id="overlayAbaterSaldo"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopupAbaterSaldo">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="500"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="14">
+
+                <Label text="Tipo de Saldo:" styleClass="label-popup"/>
+                <ComboBox fx:id="comboTipoSaldoAbater"
+                          promptText="Escolha o saldo a abater"
+                          styleClass="combo-popup"
+                          maxWidth="Infinity"/>
+
+                <Label text="Valor a abater:" styleClass="label-popup"/>
+                <TextField fx:id="txtValorAbater"
+                           promptText="Digite aqui..."
+                           styleClass="input-popup"/>
+
+                <Label text="Motivo (opcional):" styleClass="label-popup"/>
+                <TextField fx:id="txtMotivoAbater"
+                           promptText="Ex: Compra de itens do grupo"
+                           styleClass="input-popup"/>
+
+                <Label fx:id="lblAvisoAbaterSaldo"
+                       styleClass="aviso-popup-despesa"
+                       wrapText="true"
+                       visible="false"
+                       managed="false"/>
+
+                <HBox alignment="CENTER">
+                    <Button text="Abater"
+                            styleClass="botao-submit-popup"
+                            onAction="#salvarAbatimentoSaldo"/>
+                </HBox>
+
+                <VBox spacing="8" styleClass="dropdown-integrantes-popup">
+                    <Label text="Últimos abatimentos:"
+                           styleClass="label-membro-porcentagem"/>
+
+                    <ScrollPane fitToWidth="true"
+                                hbarPolicy="NEVER"
+                                vbarPolicy="AS_NEEDED"
+                                styleClass="scroll-popup"
+                                prefHeight="135"
+                                maxHeight="150">
+                        <content>
+                            <VBox fx:id="listaHistoricoAbatimentos" spacing="8"/>
+                        </content>
+                    </ScrollPane>
+                </VBox>
+
+            </VBox>
+        </VBox>
+    </StackPane>
+    <!-- Pop-up 4: Aviso de Permissão (Abater Saldo) -->
+    <StackPane fx:id="overlayAvisoPermissao"
+               styleClass="overlay-popup"
+               visible="false"
+               managed="false"
+               onMouseClicked="#fecharPopupAvisoPermissao">
+
+        <VBox styleClass="caixa-popup"
+              maxWidth="440"
+              maxHeight="-Infinity"
+              onMouseClicked="#consumirClique">
+
+            <VBox styleClass="form-popup" spacing="18" alignment="CENTER">
+
+                <Label text="Acesso Restrito"
+                       styleClass="titulo-preview-comprovante"/>
+
+                <Label fx:id="lblMensagemAvisoPermissao"
+                       text="Apenas o criador ou administradores podem abater o saldo do grupo."
+                       styleClass="label-popup"
+                       wrapText="true"
+                       textAlignment="CENTER"/>
+
+                <HBox alignment="CENTER">
+                    <Button text="Entendi"
+                            styleClass="botao-submit-popup"
+                            onAction="#fecharPopupAvisoPermissao"/>
+                </HBox>
+
+            </VBox>
+        </VBox>
     </StackPane>
 
 </StackPane>

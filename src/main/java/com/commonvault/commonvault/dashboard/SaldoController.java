@@ -3,8 +3,11 @@ package com.commonvault.commonvault.dashboard;
 import com.commonvault.commonvault.FotoPerfilUtil;
 import com.commonvault.commonvault.SessaoUsuario;
 import com.commonvault.commonvault.exception.SaldoInsuficienteException;
+import com.commonvault.commonvault.model.AtualizarSistema;
 import com.commonvault.commonvault.model.Contribuicao;
+import com.commonvault.commonvault.model.Despesa;
 import com.commonvault.commonvault.model.Grupo;
+import com.commonvault.commonvault.model.Transacao;
 import com.commonvault.commonvault.model.Usuario;
 import com.commonvault.commonvault.persistencia.GrupoDAO;
 import com.commonvault.commonvault.persistencia.TransacaoDAO;
@@ -41,14 +44,15 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-// controla os saldos por categoria, depósitos e validação de comprovantes do grupo
-public class SaldoController {
+// controla os saldos por categoria, depósitos, abatimentos e validação de comprovantes do grupo
+public class SaldoController implements AtualizarSistema {
 
     private static final String PASTA_COMPROVANTES = "comprovantes_saldos";
 
@@ -120,6 +124,32 @@ public class SaldoController {
     @FXML
     private Label lblFeedbackDownload;
 
+    // popup 3: abater saldo + histórico
+    @FXML
+    private StackPane overlayAbaterSaldo;
+
+    @FXML
+    private ComboBox<String> comboTipoSaldoAbater;
+
+    @FXML
+    private TextField txtValorAbater;
+
+    @FXML
+    private TextField txtMotivoAbater;
+
+    @FXML
+    private Label lblAvisoAbaterSaldo;
+
+    @FXML
+    private VBox listaHistoricoAbatimentos;
+
+    // popup 4: aviso de permissão
+    @FXML
+    private StackPane overlayAvisoPermissao;
+
+    @FXML
+    private Label lblMensagemAvisoPermissao;
+
     private final TransacaoDAO transacaoDAO = new TransacaoDAO();
     private final GrupoDAO grupoDAO = new GrupoDAO();
 
@@ -174,15 +204,41 @@ public class SaldoController {
         }
     }
 
+    public static class RegistroAbatimento {
+        public final int transacaoId;
+        public final String nomeMembro;
+        public final String categoria;
+        public final double valor;
+        public final String data;
+        public final String descricao;
+
+        public RegistroAbatimento(
+                int transacaoId,
+                String nomeMembro,
+                String categoria,
+                double valor,
+                String data,
+                String descricao) {
+            this.transacaoId = transacaoId;
+            this.nomeMembro = nomeMembro;
+            this.categoria = categoria;
+            this.valor = valor;
+            this.data = data;
+            this.descricao = descricao;
+        }
+    }
+
     public static class Saldo {
         public final String categoria;
         public final List<Contribuinte> contribuintes;
         public final List<ComprovanteSaldo> comprovantes;
+        public double valorAbatido;
 
         public Saldo(String categoria, List<Contribuinte> contribuintes) {
             this.categoria = categoria;
             this.contribuintes = contribuintes;
             this.comprovantes = new ArrayList<>();
+            this.valorAbatido = 0.0;
         }
 
         public double getValorTotalAprovado() {
@@ -192,11 +248,11 @@ public class SaldoController {
                     soma += contribuinte.valor;
                 }
             }
-            return soma;
+            return Math.max(0.0, soma - valorAbatido);
         }
     }
 
-    // carrega a foto do Usuario logado, configura o combo do popup e puxa os saldos da SessaoUsuario
+    // carrega a foto do Usuario logado e configura o combo do popup
     @FXML
     public void initialize() {
         Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
@@ -208,7 +264,25 @@ public class SaldoController {
 
         Grupo grupoSessao = SessaoUsuario.getGrupoAtual();
         if (grupoSessao != null && grupoSessao.getId() != null) {
-            carregarDadosGrupo(String.valueOf(grupoSessao.getId()));
+            vincularGrupoObservado(grupoSessao);
+            lblNomeGrupo.setText(grupoSessao.getNome());
+        }
+    }
+
+    private void vincularGrupoObservado(Grupo novoGrupo) {
+        if (this.grupoAtual != null && this.grupoAtual != novoGrupo) {
+            this.grupoAtual.removerObservador(this);
+        }
+        this.grupoAtual = novoGrupo;
+        if (this.grupoAtual != null) {
+            this.grupoAtual.adicionarObservador(this);
+        }
+    }
+
+    @Override
+    public void atualizar(Grupo grupo, Transacao transacao) {
+        if (grupo != null && lblSaldoTotal != null) {
+            lblSaldoTotal.setText("Saldo total: " + formatarMoeda(grupo.getSaldo()));
         }
     }
 
@@ -231,7 +305,7 @@ public class SaldoController {
             int grupoId = Integer.parseInt(codigoGrupo);
             Grupo grupoBanco = grupoDAO.buscarPorId(grupoId);
             if (grupoBanco != null) {
-                this.grupoAtual = grupoBanco;
+                vincularGrupoObservado(grupoBanco);
                 SessaoUsuario.setGrupoAtual(grupoBanco);
                 lblNomeGrupo.setText(grupoBanco.getNome());
                 atualizarInfoDestinatarioPix();
@@ -257,16 +331,18 @@ public class SaldoController {
             listaSaldos.getChildren().add(lblVazio);
         } else {
             for (Saldo saldo : saldos) {
+                saldoTotalGrupo += saldo.getValorTotalAprovado();
                 for (Contribuinte contribuinte : saldo.contribuintes) {
-                    if (contribuinte.aprovado) {
-                        saldoTotalGrupo += contribuinte.valor;
-                        if (isUsuarioAtual(contribuinte)) {
-                            suaContribuicao += contribuinte.valor;
-                        }
+                    if (contribuinte.aprovado && isUsuarioAtual(contribuinte)) {
+                        suaContribuicao += contribuinte.valor;
                     }
                 }
                 adicionarCardSaldo(saldo);
             }
+        }
+
+        if (this.grupoAtual != null) {
+            this.grupoAtual.setSaldo(saldoTotalGrupo);
         }
 
         lblSaldoTotal.setText("Saldo total: " + formatarMoeda(saldoTotalGrupo));
@@ -384,7 +460,7 @@ public class SaldoController {
         try {
             Grupo grupoBanco = grupoDAO.buscarPorId(grupoAtual.getId());
             if (grupoBanco != null) {
-                this.grupoAtual = grupoBanco;
+                vincularGrupoObservado(grupoBanco);
                 SessaoUsuario.setGrupoAtual(grupoBanco);
             }
         } catch (SQLException ignored) {
@@ -688,14 +764,14 @@ public class SaldoController {
         }
     }
 
-    // aprova ou revoga o comprovante no banco e atualiza o Saldo do grupo
+    // aprova ou revoga o comprovante no banco e notifica os observadores de Grupo
     private void alternarAprovacaoComprovante(ComprovanteSaldo comp, Button btnVerificar) {
         if (grupoAtual == null || grupoAtual.getId() == null) {
             return;
         }
 
         if (!usuarioPodeValidarComprovantes()) {
-            exibirAlertaErro("Permissão negada", "Apenas o criador ou administradores podem validar comprovantes.");
+            abrirAvisoPermissao("Apenas o criador ou administradores podem validar comprovantes.");
             return;
         }
 
@@ -705,6 +781,12 @@ public class SaldoController {
             transacaoDAO.atualizarAprovacaoContribuicao(comp.transacaoId, grupoAtual.getId(), novoStatus);
             comp.aprovado = novoStatus;
 
+            Grupo grupoAtualizado = grupoDAO.buscarPorId(grupoAtual.getId());
+            if (grupoAtualizado != null) {
+                vincularGrupoObservado(grupoAtualizado);
+                SessaoUsuario.setGrupoAtual(grupoAtualizado);
+            }
+
             if (novoStatus) {
                 Usuario autor = new Usuario();
                 autor.setId(comp.usuarioId);
@@ -712,6 +794,7 @@ public class SaldoController {
                 Contribuicao contribuicaoAprovada = new Contribuicao(
                         comp.valor, LocalDate.now(), autor, saldoComprovantesAtual.categoria
                 );
+                grupoAtual.setSaldo(Math.max(0.0, grupoAtual.getSaldo() - comp.valor));
                 grupoAtual.registrarTransacao(contribuicaoAprovada);
 
                 if (!btnVerificar.getStyleClass().contains("botao-verificar-ativo")) {
@@ -719,12 +802,6 @@ public class SaldoController {
                 }
             } else {
                 btnVerificar.getStyleClass().remove("botao-verificar-ativo");
-            }
-
-            Grupo grupoAtualizado = grupoDAO.buscarPorId(grupoAtual.getId());
-            if (grupoAtualizado != null) {
-                this.grupoAtual = grupoAtualizado;
-                SessaoUsuario.setGrupoAtual(grupoAtualizado);
             }
 
             sincronizarContribuintesComComprovantes(saldoComprovantesAtual);
@@ -903,6 +980,187 @@ public class SaldoController {
         saldoComprovantesAtual = null;
     }
 
+    // popup 3: abater saldo + histórico dos últimos abatimentos
+
+    @FXML
+    private void abrirAbaterSaldo() {
+        if (!usuarioPodeValidarComprovantes()) {
+            abrirAvisoPermissao("Apenas o criador ou administradores podem abater o saldo do grupo.");
+            return;
+        }
+
+        txtValorAbater.clear();
+        txtMotivoAbater.clear();
+        lblAvisoAbaterSaldo.setVisible(false);
+        lblAvisoAbaterSaldo.setManaged(false);
+
+        comboTipoSaldoAbater.getItems().clear();
+        if (saldosCarregados != null) {
+            for (Saldo saldo : saldosCarregados) {
+                if (saldo.getValorTotalAprovado() > 0) {
+                    comboTipoSaldoAbater.getItems().add(saldo.categoria);
+                }
+            }
+        }
+        if (!comboTipoSaldoAbater.getItems().isEmpty()) {
+            comboTipoSaldoAbater.setValue(comboTipoSaldoAbater.getItems().get(0));
+        }
+
+        carregarHistoricoAbatimentos();
+
+        overlayAbaterSaldo.setVisible(true);
+        overlayAbaterSaldo.setManaged(true);
+    }
+
+    @FXML
+    private void fecharPopupAbaterSaldo() {
+        overlayAbaterSaldo.setVisible(false);
+        overlayAbaterSaldo.setManaged(false);
+    }
+
+    // popup 4: aviso de permissão
+
+    private void abrirAvisoPermissao(String mensagem) {
+        lblMensagemAvisoPermissao.setText(mensagem);
+        overlayAvisoPermissao.setVisible(true);
+        overlayAvisoPermissao.setManaged(true);
+    }
+
+    @FXML
+    private void fecharPopupAvisoPermissao() {
+        overlayAvisoPermissao.setVisible(false);
+        overlayAvisoPermissao.setManaged(false);
+    }
+
+    @FXML
+    private void salvarAbatimentoSaldo() {
+        lblAvisoAbaterSaldo.setVisible(false);
+        lblAvisoAbaterSaldo.setManaged(false);
+
+        if (!usuarioPodeValidarComprovantes()) {
+            mostrarAvisoAbaterSaldo("Apenas o criador ou administradores podem abater o saldo.");
+            return;
+        }
+
+        String categoria = comboTipoSaldoAbater.getValue();
+        if (categoria == null || categoria.isBlank()) {
+            mostrarAvisoAbaterSaldo("Selecione qual saldo deseja abater.");
+            return;
+        }
+
+        String textoValor = txtValorAbater.getText().trim()
+                .replace("R$", "")
+                .replace(" ", "")
+                .replace(",", ".");
+
+        double valor;
+        try {
+            valor = Double.parseDouble(textoValor);
+            if (valor <= 0) {
+                mostrarAvisoAbaterSaldo("Digite um valor maior que zero.");
+                return;
+            }
+        } catch (NumberFormatException excecao) {
+            mostrarAvisoAbaterSaldo("Digite um valor numérico válido.");
+            return;
+        }
+
+        Saldo saldoSelecionado = null;
+        for (Saldo s : saldosCarregados) {
+            if (s.categoria.equalsIgnoreCase(categoria)) {
+                saldoSelecionado = s;
+                break;
+            }
+        }
+
+        double disponivelCategoria = (saldoSelecionado != null) ? saldoSelecionado.getValorTotalAprovado() : 0.0;
+        if (valor > disponivelCategoria + 0.001) {
+            mostrarAvisoAbaterSaldo("Saldo insuficiente nesta categoria (disponível: " + formatarMoeda(disponivelCategoria) + ").");
+            return;
+        }
+
+        Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
+        if (usuarioLogado == null || usuarioLogado.getId() == null || grupoAtual == null || grupoAtual.getId() == null) {
+            mostrarAvisoAbaterSaldo("Sessão inválida. Retorne à tela inicial e tente novamente.");
+            return;
+        }
+
+        String motivoDigitado = txtMotivoAbater.getText().trim();
+        String descricao = motivoDigitado.isEmpty()
+                ? "Abatimento de saldo - " + categoria
+                : motivoDigitado;
+
+        try {
+            Despesa abatimento = new Despesa(valor, LocalDate.now(), usuarioLogado, categoria, descricao, true);
+            grupoAtual.registrarTransacao(abatimento);
+
+            transacaoDAO.registrarAbatimentoSaldo(abatimento, grupoAtual, categoria);
+
+            this.saldosCarregados = transacaoDAO.listarSaldosPorGrupo(grupoAtual.getId());
+            carregarSaldos(this.saldosCarregados);
+            carregarHistoricoAbatimentos();
+            fecharPopupAbaterSaldo();
+        } catch (SaldoInsuficienteException excecao) {
+            mostrarAvisoAbaterSaldo(excecao.getMessage());
+        } catch (SQLException excecao) {
+            mostrarAvisoAbaterSaldo("Erro ao registrar o abatimento no banco de dados.");
+        }
+    }
+
+    private void carregarHistoricoAbatimentos() {
+        listaHistoricoAbatimentos.getChildren().clear();
+
+        if (grupoAtual == null || grupoAtual.getId() == null) {
+            return;
+        }
+
+        try {
+            List<RegistroAbatimento> ultimos = transacaoDAO.listarUltimosAbatimentos(grupoAtual.getId(), 8);
+            if (ultimos.isEmpty()) {
+                Label lblVazio = new Label("Nenhum abatimento registrado ainda.");
+                lblVazio.getStyleClass().add("info-porcentagem-vazia");
+                listaHistoricoAbatimentos.getChildren().add(lblVazio);
+                return;
+            }
+
+            DateTimeFormatter fmtEntrada = DateTimeFormatter.ISO_LOCAL_DATE;
+            DateTimeFormatter fmtSaida = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+            for (RegistroAbatimento item : ultimos) {
+                String dataFormatada = item.data;
+                try {
+                    dataFormatada = LocalDate.parse(item.data, fmtEntrada).format(fmtSaida);
+                } catch (Exception ignored) {
+                    // Mantém o texto original da data se não estiver no formato ISO
+                }
+
+                String textoLinha = dataFormatada + " • " + item.nomeMembro
+                        + " abateu " + formatarMoeda(item.valor)
+                        + " (" + item.categoria + ")";
+
+                if (item.descricao != null && !item.descricao.isBlank()
+                        && !item.descricao.startsWith("Abatimento de saldo - ")) {
+                    textoLinha += " — " + item.descricao;
+                }
+
+                Label lblItem = new Label(textoLinha);
+                lblItem.getStyleClass().add("info-porcentagem-vazia");
+                lblItem.setWrapText(true);
+                listaHistoricoAbatimentos.getChildren().add(lblItem);
+            }
+        } catch (SQLException excecao) {
+            Label lblErro = new Label("Não foi possível carregar o histórico.");
+            lblErro.getStyleClass().add("info-porcentagem-vazia");
+            listaHistoricoAbatimentos.getChildren().add(lblErro);
+        }
+    }
+
+    private void mostrarAvisoAbaterSaldo(String mensagem) {
+        lblAvisoAbaterSaldo.setText(mensagem);
+        lblAvisoAbaterSaldo.setVisible(true);
+        lblAvisoAbaterSaldo.setManaged(true);
+    }
+
     private boolean isUsuarioAtual(Contribuinte contribuinte) {
         Usuario usuarioLogado = SessaoUsuario.getUsuarioLogado();
         if (usuarioLogado == null || contribuinte == null) {
@@ -920,6 +1178,9 @@ public class SaldoController {
 
     @FXML
     protected void irParaHome() {
+        if (grupoAtual != null) {
+            grupoAtual.removerObservador(this);
+        }
         SessaoUsuario.setGrupoAtual(null);
         trocarTela("home-view.fxml");
     }
@@ -947,6 +1208,10 @@ public class SaldoController {
     // carrega o fxml informado e repassa o codigoGrupo para o próximo controller
     private void trocarTela(String fxml) {
         try {
+            if (grupoAtual != null) {
+                grupoAtual.removerObservador(this);
+            }
+
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxml));
             Parent root = loader.load();
 

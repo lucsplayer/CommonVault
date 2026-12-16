@@ -44,17 +44,6 @@ public class Despesa extends Transacao {
         }
     }
 
-    // soma apenas as cotas que ainda não foram quitadas pelos participantes
-    public double calcularValorFaltante() {
-        double totalFaltante = 0.0;
-        for (Rateio rateio : this.rateios) {
-            if (!rateio.isQuitado()) {
-                totalFaltante += rateio.getValorCota();
-            }
-        }
-        return totalFaltante;
-    }
-
     public Integer getId() {
         return id;
     }

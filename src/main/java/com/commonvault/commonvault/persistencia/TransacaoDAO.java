@@ -7,6 +7,7 @@ import com.commonvault.commonvault.model.Rateio;
 import com.commonvault.commonvault.model.Transacao;
 import com.commonvault.commonvault.model.Usuario;
 import com.commonvault.commonvault.dashboard.SaldoController;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -23,48 +24,44 @@ public class TransacaoDAO {
 
     public static final String TIPO_DESPESA = "DESPESA";
     public static final String TIPO_CONTRIBUICAO = "CONTRIBUICAO";
+    public static final String TIPO_ABATIMENTO = "ABATIMENTO";
 
-    // persiste a despesa, seus rateios e atualiza o saldo do grupo se usar o cofre
-    public void salvarDespesa(Despesa despesa, Grupo grupo) throws SQLException {
-        String sqlTransacao = "INSERT INTO Transacoes "
-                + "(tipo, valor, data, descricao, usar_saldo, usuario_id, grupo_id, categoria_id) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
+    // registra um abatimento direto de saldo na categoria selecionada e atualiza o saldo do grupo
+    public void registrarAbatimentoSaldo(Despesa abatimento, Grupo grupo, String categoria) throws SQLException {
+        String sql = "INSERT INTO Transacoes "
+                + "(tipo, valor, data, descricao, usar_saldo, usuario_id, grupo_id, categoria_id, aprovado) "
+                + "VALUES (?, ?, ?, ?, 1, ?, ?, ?, 1);";
 
         try (Connection conexao = ConexaoBD.obterConexao()) {
             conexao.setAutoCommit(false);
             try {
-                Integer categoriaId = buscarIdCategoriaPorNome(conexao, despesa.getCategoria());
+                Integer categoriaId = garantirCategoria(conexao, categoria);
 
-                try (PreparedStatement instrucao = conexao.prepareStatement(
-                        sqlTransacao, Statement.RETURN_GENERATED_KEYS)) {
-                    instrucao.setString(1, TIPO_DESPESA);
-                    instrucao.setDouble(2, despesa.getValor());
-                    instrucao.setString(3, despesa.getData().toString());
-                    instrucao.setString(4, despesa.getDescricao());
-                    instrucao.setInt(5, despesa.isUsarSaldoCofre() ? 1 : 0);
-                    instrucao.setInt(6, despesa.getUsuario().getId());
-                    instrucao.setInt(7, grupo.getId());
+                try (PreparedStatement instrucao = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                    instrucao.setString(1, TIPO_ABATIMENTO);
+                    instrucao.setDouble(2, abatimento.getValor());
+                    instrucao.setString(3, abatimento.getData().toString());
+                    instrucao.setString(4, abatimento.getDescricao());
+                    instrucao.setInt(5, abatimento.getUsuario().getId());
+                    instrucao.setInt(6, grupo.getId());
 
                     if (categoriaId != null) {
-                        instrucao.setInt(8, categoriaId);
+                        instrucao.setInt(7, categoriaId);
                     } else {
-                        instrucao.setNull(8, Types.INTEGER);
+                        instrucao.setNull(7, Types.INTEGER);
                     }
 
                     instrucao.executeUpdate();
 
                     try (ResultSet chavesGeradas = instrucao.getGeneratedKeys()) {
                         if (chavesGeradas.next()) {
-                            despesa.setId(chavesGeradas.getInt(1));
+                            abatimento.setId(chavesGeradas.getInt(1));
                         }
                     }
                 }
 
-                inserirRateios(conexao, despesa);
-
-                if (despesa.isUsarSaldoCofre()) {
-                    atualizarSaldoGrupo(conexao, grupo.getId(), grupo.getSaldo());
-                }
+                double novoSaldo = recalcularSaldoGrupo(conexao, grupo.getId());
+                atualizarSaldoGrupo(conexao, grupo.getId(), novoSaldo);
 
                 conexao.commit();
             } catch (SQLException excecao) {
@@ -76,141 +73,40 @@ public class TransacaoDAO {
         }
     }
 
-    // persiste uma contribuição e atualiza o saldo do grupo no banco
-    public void salvarContribuicao(Contribuicao contribuicao, Grupo grupo, String descricao) throws SQLException {
-        String sql = "INSERT INTO Transacoes "
-                + "(tipo, valor, data, descricao, usar_saldo, usuario_id, grupo_id, categoria_id) "
-                + "VALUES (?, ?, ?, ?, 1, ?, ?, NULL);";
-
-        try (Connection conexao = ConexaoBD.obterConexao()) {
-            conexao.setAutoCommit(false);
-            try {
-                try (PreparedStatement instrucao = conexao.prepareStatement(sql)) {
-                    instrucao.setString(1, TIPO_CONTRIBUICAO);
-                    instrucao.setDouble(2, contribuicao.getValor());
-                    instrucao.setString(3, contribuicao.getData().toString());
-                    instrucao.setString(4, descricao);
-                    instrucao.setInt(5, contribuicao.getUsuario().getId());
-                    instrucao.setInt(6, grupo.getId());
-                    instrucao.executeUpdate();
-                }
-
-                atualizarSaldoGrupo(conexao, grupo.getId(), grupo.getSaldo());
-                conexao.commit();
-            } catch (SQLException excecao) {
-                conexao.rollback();
-                throw excecao;
-            } finally {
-                conexao.setAutoCommit(true);
-            }
-        }
-    }
-
-    // marca uma parcela individual da tabela Rateios como quitada
-    public void quitarRateio(int rateioId) throws SQLException {
-        String sql = "UPDATE Rateios SET quitado = 1 WHERE id = ?;";
-
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
-
-            instrucao.setInt(1, rateioId);
-            instrucao.executeUpdate();
-        }
-    }
-
-    // carrega o histórico de despesas e contribuições do grupo
-    public List<Transacao> listarPorGrupo(Grupo grupo) throws SQLException {
-        String sql = "SELECT t.id, t.tipo, t.valor, t.data, t.descricao, t.usar_saldo, "
-                + "u.id AS usuario_id, u.tag, u.nome AS usuario_nome, u.senha, u.renda, u.pix, "
-                + "c.nome AS categoria_nome "
+    // lista os últimos abatimentos de saldo realizados no grupo
+    public List<SaldoController.RegistroAbatimento> listarUltimosAbatimentos(int grupoId, int limite) throws SQLException {
+        String sql = "SELECT t.id, t.valor, t.data, t.descricao, "
+                + "u.nome AS usuario_nome, COALESCE(c.nome, 'Geral') AS categoria_nome "
                 + "FROM Transacoes t "
                 + "INNER JOIN Usuarios u ON t.usuario_id = u.id "
                 + "LEFT JOIN Categorias c ON t.categoria_id = c.id "
-                + "WHERE t.grupo_id = ? "
-                + "ORDER BY t.data DESC, t.id DESC;";
-
-        List<Transacao> historico = new ArrayList<>();
-
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
-
-            instrucao.setInt(1, grupo.getId());
-
-            try (ResultSet resultado = instrucao.executeQuery()) {
-                while (resultado.next()) {
-                    Usuario autor = mapearUsuario(resultado);
-                    String tipo = resultado.getString("tipo");
-                    double valor = resultado.getDouble("valor");
-                    LocalDate data = LocalDate.parse(resultado.getString("data"));
-                    String descricao = resultado.getString("descricao");
-
-                    if (TIPO_DESPESA.equals(tipo)) {
-                        String categoria = resultado.getString("categoria_nome");
-                        boolean usarSaldo = resultado.getInt("usar_saldo") == 1;
-                        Despesa despesa = new Despesa(valor, data, autor, categoria, descricao, usarSaldo);
-                        despesa.setId(resultado.getInt("id"));
-                        carregarRateiosDaDespesa(conexao, despesa);
-                        historico.add(despesa);
-                    } else {
-                        Contribuicao contribuicao = new Contribuicao(valor, data, autor, descricao);
-                        historico.add(contribuicao);
-                    }
-                }
-            }
-        }
-        return historico;
-    }
-
-    // soma o total gasto por categoria no grupo
-    public Map<String, Double> calcularGastosPorCategoria(int grupoId) throws SQLException {
-        String sql = "SELECT c.nome AS categoria, SUM(t.valor) AS total "
-                + "FROM Transacoes t "
-                + "INNER JOIN Categorias c ON t.categoria_id = c.id "
                 + "WHERE t.grupo_id = ? AND t.tipo = ? "
-                + "GROUP BY c.nome "
-                + "ORDER BY total DESC;";
+                + "ORDER BY t.data DESC, t.id DESC "
+                + "LIMIT ?;";
 
-        Map<String, Double> totaisPorCategoria = new LinkedHashMap<>();
+        List<SaldoController.RegistroAbatimento> historico = new ArrayList<>();
 
         try (Connection conexao = ConexaoBD.obterConexao();
              PreparedStatement instrucao = conexao.prepareStatement(sql)) {
 
             instrucao.setInt(1, grupoId);
-            instrucao.setString(2, TIPO_DESPESA);
+            instrucao.setString(2, TIPO_ABATIMENTO);
+            instrucao.setInt(3, limite);
 
             try (ResultSet resultado = instrucao.executeQuery()) {
                 while (resultado.next()) {
-                    totaisPorCategoria.put(
-                            resultado.getString("categoria"),
-                            resultado.getDouble("total")
-                    );
+                    historico.add(new SaldoController.RegistroAbatimento(
+                            resultado.getInt("id"),
+                            resultado.getString("usuario_nome"),
+                            resultado.getString("categoria_nome"),
+                            resultado.getDouble("valor"),
+                            resultado.getString("data"),
+                            resultado.getString("descricao")
+                    ));
                 }
             }
         }
-        return totaisPorCategoria;
-    }
-
-    // grava todas as parcelas vinculadas à despesa na tabela Rateios
-    private void inserirRateios(Connection conexao, Despesa despesa) throws SQLException {
-        String sqlRateio = "INSERT INTO Rateios (transacao_id, usuario_id, valor_cota, quitado) "
-                + "VALUES (?, ?, ?, ?);";
-
-        try (PreparedStatement instrucao = conexao.prepareStatement(
-                sqlRateio, Statement.RETURN_GENERATED_KEYS)) {
-            for (Rateio rateio : despesa.getRateios()) {
-                instrucao.setInt(1, despesa.getId());
-                instrucao.setInt(2, rateio.getPagador().getId());
-                instrucao.setDouble(3, rateio.getValorCota());
-                instrucao.setInt(4, rateio.isQuitado() ? 1 : 0);
-                instrucao.executeUpdate();
-
-                try (ResultSet chavesGeradas = instrucao.getGeneratedKeys()) {
-                    if (chavesGeradas.next()) {
-                        rateio.setId(chavesGeradas.getInt(1));
-                    }
-                }
-            }
-        }
+        return historico;
     }
 
     // carrega os rateios de uma despesa específica
@@ -277,24 +173,6 @@ public class TransacaoDAO {
         return usuario;
     }
 
-    // salva uma contribuição com comprovante e atualiza o saldo do grupo se já estiver aprovada
-    public void salvarContribuicaoComComprovante(
-            Contribuicao contribuicao,
-            Grupo grupo,
-            String categoria,
-            String nomeComprovante,
-            String caminhoComprovante,
-            boolean aprovado) throws SQLException {
-        salvarContribuicaoComComprovante(
-                contribuicao,
-                grupo,
-                categoria,
-                nomeComprovante,
-                caminhoComprovante,
-                null,
-                aprovado
-        );
-    }
 
     // salva uma contribuição com comprovante e destinatário do Pix no banco de dados
     public void salvarContribuicaoComComprovante(
@@ -365,7 +243,7 @@ public class TransacaoDAO {
         }
     }
 
-    // lista as contribuições do grupo agrupadas por categoria de saldo
+    // lista as contribuições do grupo agrupadas por categoria de saldo, descontando abatimentos
     public List<SaldoController.Saldo> listarSaldosPorGrupo(int grupoId) throws SQLException {
         String sql = "SELECT t.id, t.valor, t.aprovado, t.comprovante_nome, t.comprovante_caminho, "
                 + "u.id AS usuario_id, u.nome AS usuario_nome, "
@@ -378,40 +256,62 @@ public class TransacaoDAO {
 
         Map<String, SaldoController.Saldo> mapaSaldos = new LinkedHashMap<>();
 
-        try (Connection conexao = ConexaoBD.obterConexao();
-             PreparedStatement instrucao = conexao.prepareStatement(sql)) {
+        try (Connection conexao = ConexaoBD.obterConexao()) {
+            try (PreparedStatement instrucao = conexao.prepareStatement(sql)) {
+                instrucao.setInt(1, grupoId);
+                instrucao.setString(2, TIPO_CONTRIBUICAO);
 
-            instrucao.setInt(1, grupoId);
-            instrucao.setString(2, TIPO_CONTRIBUICAO);
+                try (ResultSet resultado = instrucao.executeQuery()) {
+                    while (resultado.next()) {
+                        int transacaoId = resultado.getInt("id");
+                        int usuarioId = resultado.getInt("usuario_id");
+                        String nomeMembro = resultado.getString("usuario_nome");
+                        double valor = resultado.getDouble("valor");
+                        boolean aprovado = resultado.getInt("aprovado") == 1;
+                        String categoria = resultado.getString("categoria_nome");
 
-            try (ResultSet resultado = instrucao.executeQuery()) {
-                while (resultado.next()) {
-                    int transacaoId = resultado.getInt("id");
-                    int usuarioId = resultado.getInt("usuario_id");
-                    String nomeMembro = resultado.getString("usuario_nome");
-                    double valor = resultado.getDouble("valor");
-                    boolean aprovado = resultado.getInt("aprovado") == 1;
-                    String categoria = resultado.getString("categoria_nome");
+                        String nomeArquivo = resultado.getString("comprovante_nome");
+                        if (nomeArquivo == null || nomeArquivo.isBlank()) {
+                            nomeArquivo = "comprovante_" + transacaoId + ".txt";
+                        }
+                        String caminhoArquivo = resultado.getString("comprovante_caminho");
 
-                    String nomeArquivo = resultado.getString("comprovante_nome");
-                    if (nomeArquivo == null || nomeArquivo.isBlank()) {
-                        nomeArquivo = "comprovante_" + transacaoId + ".txt";
+                        SaldoController.Saldo blocoSaldo = mapaSaldos.computeIfAbsent(
+                                categoria,
+                                chave -> new SaldoController.Saldo(chave, new ArrayList<>())
+                        );
+
+                        blocoSaldo.contribuintes.add(
+                                new SaldoController.Contribuinte(transacaoId, usuarioId, nomeMembro, valor, aprovado)
+                        );
+                        blocoSaldo.comprovantes.add(
+                                new SaldoController.ComprovanteSaldo(
+                                        transacaoId, usuarioId, nomeMembro, valor, nomeArquivo, caminhoArquivo, aprovado
+                                )
+                        );
                     }
-                    String caminhoArquivo = resultado.getString("comprovante_caminho");
+                }
+            }
 
-                    SaldoController.Saldo blocoSaldo = mapaSaldos.computeIfAbsent(
-                            categoria,
-                            chave -> new SaldoController.Saldo(chave, new ArrayList<>())
-                    );
+            String sqlAbatimentos = "SELECT COALESCE(c.nome, 'Geral') AS categoria_nome, COALESCE(SUM(t.valor), 0.0) AS total_abatido "
+                    + "FROM Transacoes t "
+                    + "LEFT JOIN Categorias c ON t.categoria_id = c.id "
+                    + "WHERE t.grupo_id = ? AND t.tipo = ? "
+                    + "GROUP BY categoria_nome;";
 
-                    blocoSaldo.contribuintes.add(
-                            new SaldoController.Contribuinte(transacaoId, usuarioId, nomeMembro, valor, aprovado)
-                    );
-                    blocoSaldo.comprovantes.add(
-                            new SaldoController.ComprovanteSaldo(
-                                    transacaoId, usuarioId, nomeMembro, valor, nomeArquivo, caminhoArquivo, aprovado
-                            )
-                    );
+            try (PreparedStatement instrucaoAbat = conexao.prepareStatement(sqlAbatimentos)) {
+                instrucaoAbat.setInt(1, grupoId);
+                instrucaoAbat.setString(2, TIPO_ABATIMENTO);
+
+                try (ResultSet resultadoAbat = instrucaoAbat.executeQuery()) {
+                    while (resultadoAbat.next()) {
+                        String categoria = resultadoAbat.getString("categoria_nome");
+                        double totalAbatido = resultadoAbat.getDouble("total_abatido");
+                        SaldoController.Saldo blocoSaldo = mapaSaldos.get(categoria);
+                        if (blocoSaldo != null) {
+                            blocoSaldo.valorAbatido = totalAbatido;
+                        }
+                    }
                 }
             }
         }
@@ -479,11 +379,11 @@ public class TransacaoDAO {
         return buscarIdCategoriaPorNome(conexao, nomeCategoria);
     }
 
-    // calcula o saldo líquido do grupo somando contribuições aprovadas e subtraindo despesas pagas com o saldo
+    // calcula o saldo líquido do grupo somando contribuições aprovadas e subtraindo despesas/abatimentos
     private double recalcularSaldoGrupo(Connection conexao, int grupoId) throws SQLException {
         String sql = "SELECT "
                 + "COALESCE(SUM(CASE WHEN tipo = 'CONTRIBUICAO' AND aprovado = 1 THEN valor ELSE 0 END), 0) - "
-                + "COALESCE(SUM(CASE WHEN tipo = 'DESPESA' AND usar_saldo = 1 THEN valor ELSE 0 END), 0) AS saldo_liquido "
+                + "COALESCE(SUM(CASE WHEN (tipo = 'DESPESA' AND usar_saldo = 1) OR tipo = 'ABATIMENTO' THEN valor ELSE 0 END), 0) AS saldo_liquido "
                 + "FROM Transacoes WHERE grupo_id = ?;";
 
         try (PreparedStatement instrucao = conexao.prepareStatement(sql)) {

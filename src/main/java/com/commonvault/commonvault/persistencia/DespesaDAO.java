@@ -335,18 +335,6 @@ public class DespesaDAO {
         }
     }
 
-    // registra um comprovante enviado por um membro como pendente de aprovação
-    public Comprovante adicionarComprovante(
-            int despesaId,
-            int usuarioId,
-            String nomeMembro,
-            double valor,
-            String nomeArquivo,
-            String caminhoArquivo
-    ) throws SQLException {
-        return adicionarComprovante(despesaId, usuarioId, 0, nomeMembro, valor, nomeArquivo, caminhoArquivo);
-    }
-
     // registra um comprovante vinculando o pagador (usuarioId) e o recebedor (credorId)
     public Comprovante adicionarComprovante(
             int despesaId,
